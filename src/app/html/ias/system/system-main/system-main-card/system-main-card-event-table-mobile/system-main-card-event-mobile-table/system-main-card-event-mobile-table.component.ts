@@ -18,7 +18,7 @@ export class SystemMainCardEventMobileTableComponent {
   @Output() details = new EventEmitter<MobileEventRecord>();
   @Output() position = new EventEmitter<MobileEventRecord>();
 
-  widths = ['90px', 'auto', '120px', '56px'];
+  widths = ['90px', 'auto', '100px', '56px'];
   Color = ColorTool;
   on = {
     select: (item: MobileEventRecord) => {

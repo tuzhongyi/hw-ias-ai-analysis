@@ -21,6 +21,7 @@ import { SystemMainManagerComponent } from './system-main/system-main-manager/sy
 import { SystemModuleFileManagerComponent } from './system-module/system-module-file/system-module-file-manager/system-module-file-manager.component';
 import { SystemModuleMobileDeviceRouteManagerComponent } from './system-module/system-module-mobile-device-route/system-module-mobile-device-route-manager/system-module-mobile-device-route-manager.component';
 
+import { SystemModuleCostmapManagerComponent } from './system-module/system-module-costmap/system-module-costmap-manager/system-module-costmap-manager.component';
 import { SystemModulePatrolSectionManagerComponent } from './system-module/system-module-patrol-section/system-module-patrol-section-manager/system-module-patrol-section-manager.component';
 import { SystemModuleRoadAreaManagerComponent } from './system-module/system-module-road-area/system-module-road-area-manager/system-module-road-area-manager.component';
 import { SystemModuleRoadObjectManagerComponent } from './system-module/system-module-road-object/system-module-road-object-manager/system-module-road-object-manager.component';
@@ -159,6 +160,11 @@ const routes: Routes = [
             path: 'road-area',
             component: SystemModuleRoadAreaManagerComponent,
             data: { title: '区域道路' },
+          },
+          {
+            path: 'costmap',
+            component: SystemModuleCostmapManagerComponent,
+            data: { title: '代价地图' },
           },
           {
             path: 'gps-task',

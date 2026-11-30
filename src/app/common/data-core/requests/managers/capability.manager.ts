@@ -12,8 +12,11 @@ import { RoadAreaCapability } from '../../models/capabilities/arm/geographic/roa
 import { RoadObjectCapability } from '../../models/capabilities/arm/geographic/road-object-capability.model';
 import { RoadPointCapability } from '../../models/capabilities/arm/geographic/road-point-capability.model';
 import { RoadSectionCapability } from '../../models/capabilities/arm/geographic/road-section-capability.model';
+import { CostmapCapability } from '../../models/capabilities/arm/ros2/costmap-capability.model';
+import { InspectionTaskCapability } from '../../models/capabilities/arm/ros2/inspection-task-capability.model';
 import { ArmAnalysisRequestService } from '../services/analysis/analysis.service';
 import { ArmGeographicRequestService } from '../services/geographic/geographic.service';
+import { ArmRos2RequestService } from '../services/ros2/ros2.service';
 import { ArmSystemRequestService } from '../services/system/system.service';
 
 @Injectable({
@@ -35,6 +38,12 @@ export class CapabilityManager {
     object: new PromiseValue<RoadObjectCapability>(),
     area: new PromiseValue<RoadAreaCapability>(),
   };
+  ros2 = {
+    costmap: new PromiseValue<CostmapCapability>(),
+    inspection: {
+      task: new PromiseValue<InspectionTaskCapability>(),
+    },
+  };
 
   // inputproxy = new PromiseValue<InputProxyCapability>();
 
@@ -42,11 +51,13 @@ export class CapabilityManager {
     system: ArmSystemRequestService,
     analysis: ArmAnalysisRequestService,
     geo: ArmGeographicRequestService,
+    ros2: ArmRos2RequestService,
   ) {
     this.service = {
       system,
       analysis,
       geo,
+      ros2,
     };
     this.init();
   }
@@ -55,6 +66,7 @@ export class CapabilityManager {
     system: ArmSystemRequestService;
     analysis: ArmAnalysisRequestService;
     geo: ArmGeographicRequestService;
+    ros2: ArmRos2RequestService;
   };
 
   private init() {
@@ -93,6 +105,12 @@ export class CapabilityManager {
     });
     this.service.geo.road.area.capability().then((x) => {
       this.road.area.set(x);
+    });
+    this.service.ros2.costmap.capability().then((x) => {
+      this.ros2.costmap.set(x);
+    });
+    this.service.ros2.inspection.task.capability().then((x) => {
+      this.ros2.inspection.task.set(x);
     });
   }
 }

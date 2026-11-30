@@ -1,0 +1,68 @@
+.system-module-costmap-details-info {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  padding-right: 6px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  .group {
+    flex-shrink: 0;
+
+    > .panel-head {
+      margin-bottom: 10px;
+
+      .panel-title {
+        font-size: 16px;
+      }
+
+      .enable {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+    }
+
+    .forms {
+      flex-wrap: wrap;
+      align-content: flex-start;
+      gap: 10px 20px;
+
+      /* 分组里的小标题（原点信息里的出生点 / 原点 / ENU 原点） */
+      .sub {
+        width: 100%;
+        color: #7fa8d8;
+        font-size: 13px;
+        line-height: 20px;
+      }
+
+      .form-item {
+        width: calc((100% - 20px) * 0.5);
+        height: 36px;
+
+        &-text {
+          width: 85px;
+          flex-shrink: 0;
+        }
+
+        &-value {
+          width: calc(100% - 85px - 15px);
+          min-width: 0;
+        }
+
+        &.textarea {
+          height: auto;
+        }
+      }
+    }
+  }
+}
+
+/* 与全局 :where(.root-router) 配套：组件样式到位后再显示，避免切页时先出排版 */
+:where(.root-router) {
+  display: block;
+}

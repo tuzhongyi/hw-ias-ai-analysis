@@ -10,6 +10,8 @@ import { SourceRoadAreaManager } from './source-road-area.manager';
 import { SourceRoadObjectManager } from './source-road-object.manager';
 import { SourceRoadPointManager } from './source-road-point.manager';
 import { SourceRoadSectionManager } from './source-road-section.manager';
+import { SourceRos2CostmapManager } from './source-ros2-costmap.manager';
+import { SourceRos2InspectionTaskManager } from './source-ros2-inspection-task.manager';
 import { SourceSecurityManager } from './source-security.manager';
 
 @Injectable({
@@ -31,6 +33,12 @@ export class SourceManager {
     area: SourceRoadAreaManager;
     point: SourceRoadPointManager;
   };
+  ros2: {
+    costmap: SourceRos2CostmapManager;
+    inspection: {
+      task: SourceRos2InspectionTaskManager;
+    };
+  };
   constructor(capability: CapabilityManager) {
     this.analysis = {
       server: new SourceAnalysisServerManager(capability),
@@ -45,6 +53,12 @@ export class SourceManager {
       object: new SourceRoadObjectManager(capability),
       point: new SourceRoadPointManager(capability),
       area: new SourceRoadAreaManager(capability),
+    };
+    this.ros2 = {
+      costmap: new SourceRos2CostmapManager(capability),
+      inspection: {
+        task: new SourceRos2InspectionTaskManager(capability),
+      },
     };
   }
 }

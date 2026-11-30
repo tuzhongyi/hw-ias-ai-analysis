@@ -1,0 +1,240 @@
+<div class="system-module-costmap-details-info root-router">
+  <div class="panel group">
+    <div class="panel-head">
+      <div class="panel-title">基础信息</div>
+      <label class="enable">
+        <span>启用</span>
+        <input type="checkbox" [(ngModel)]="data.Enabled" />
+      </label>
+    </div>
+    <div class="panel-body">
+      <div class="forms">
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>名称</div>
+          <div class="form-item-value">
+            <input type="text" [(ngModel)]="data.Name" />
+          </div>
+        </div>
+
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>导航策略</div>
+          <div class="form-item-value fill">
+            <hw-select [(selected)]="data.NavStrategy" [nullable]="false">
+              <select [(ngModel)]="data.NavStrategy">
+                @for (item of source.strategies; track $index) {
+                  <option [ngValue]="item.Value">{{ item.Name }}</option>
+                }
+              </select>
+            </hw-select>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>模式</div>
+          <div class="form-item-value fill">
+            <hw-select [(selected)]="data.Mode" [nullable]="false">
+              <select [(ngModel)]="data.Mode">
+                @for (item of source.modes; track $index) {
+                  <option [ngValue]="item.Value">{{ item.Name }}</option>
+                }
+              </select>
+            </hw-select>
+          </div>
+        </div>
+
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>重规划频率</div>
+          <div class="form-item-value unit">
+            <input type="number" step="0.1" [(ngModel)]="data.NavReplanHz" />
+            <i>Hz</i>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>障碍物阈值</div>
+          <div class="form-item-value unit">
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              [(ngModel)]="model.occupiedThresh"
+            />
+            <i>%</i>
+          </div>
+        </div>
+
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>空地阈值</div>
+          <div class="form-item-value unit">
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              [(ngModel)]="model.freeThresh"
+            />
+            <i>%</i>
+          </div>
+        </div>
+
+        <div class="form-item full">
+          <div class="form-item-text" text-space-between>设备</div>
+          <div class="form-item-value fill">
+            <howell-select-multiple
+              [datas]="source.devices"
+              [selecteds]="model.devices"
+              (selectedsChange)="model.devices = $event"
+            ></howell-select-multiple>
+          </div>
+        </div>
+        <div class="form-item textarea full">
+          <div class="form-item-text baseline">描述</div>
+          <div class="form-item-value">
+            <textarea [(ngModel)]="data.Description"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel group">
+    <div class="panel-head">
+      <div class="panel-title">PGM信息</div>
+    </div>
+    <div class="panel-body">
+      <div class="forms">
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>长度</div>
+          <div class="form-item-value unit">
+            <input type="number" step="0.01" [(ngModel)]="model.height" />
+            <i>M</i>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>宽度</div>
+          <div class="form-item-value unit">
+            <input type="number" step="0.01" [(ngModel)]="model.width" />
+            <i>M</i>
+          </div>
+        </div>
+
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>经度</div>
+          <div class="form-item-value">
+            <input type="number" step="0.000001" [(ngModel)]="model.birthX" />
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>纬度</div>
+          <div class="form-item-value">
+            <input type="number" step="0.000001" [(ngModel)]="model.birthY" />
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>高度</div>
+          <div class="form-item-value unit">
+            <input type="number" step="0.01" [(ngModel)]="model.birthZ" />
+            <i>M</i>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>偏航</div>
+          <div class="form-item-value unit">
+            <input type="number" step="0.1" [(ngModel)]="model.birthCourse" />
+            <i>°</i>
+          </div>
+        </div>
+
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>分辨率</div>
+          <div class="form-item-value unit">
+            <input type="number" step="0.01" [(ngModel)]="data.Resolution" />
+            <i>M/PX</i>
+          </div>
+        </div>
+
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>黑白对调</div>
+          <div class="form-item-value">
+            <input type="checkbox" [(ngModel)]="model.negate" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel group">
+    <div class="panel-head">
+      <div class="panel-title">原点信息</div>
+    </div>
+    <div class="panel-body">
+      <div class="forms">
+        <div class="sub">原点（在图片中的像素）</div>
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>行</div>
+          <div class="form-item-value unit">
+            <input type="number" step="0.5" [(ngModel)]="model.originX" />
+            <i>PX</i>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>列</div>
+          <div class="form-item-value unit">
+            <input type="number" step="0.5" [(ngModel)]="model.originY" />
+            <i>PX</i>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>高度</div>
+          <div class="form-item-value unit">
+            <input type="number" step="0.01" [(ngModel)]="model.originZ" />
+            <i>M</i>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>偏航</div>
+          <div class="form-item-value unit">
+            <input type="number" step="0.1" [(ngModel)]="model.originCourse" />
+            <i>°</i>
+          </div>
+        </div>
+
+        <div class="sub">ENU 原点（点位经纬度）</div>
+
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>经度</div>
+          <div class="form-item-value">
+            <input
+              type="number"
+              step="0.000001"
+              [(ngModel)]="model.enuLongitude"
+            />
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>纬度</div>
+          <div class="form-item-value">
+            <input
+              type="number"
+              step="0.000001"
+              [(ngModel)]="model.enuLatitude"
+            />
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>海拔</div>
+          <div class="form-item-value unit">
+            <input type="number" step="0.1" [(ngModel)]="model.enuAltitude" />
+            <i>M</i>
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text" text-space-between>偏航</div>
+          <div class="form-item-value unit">
+            <input type="number" step="0.1" [(ngModel)]="model.enuYaw" />
+            <i>°</i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

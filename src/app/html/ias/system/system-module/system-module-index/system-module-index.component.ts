@@ -40,6 +40,9 @@ export class SystemModuleIndexComponent {
     roadarea: () => {
       this.router.navigateByUrl(SystemPath.module_road_area);
     },
+    costmap: () => {
+      this.router.navigateByUrl(SystemPath.module_costmap);
+    },
     registration: () => {
       this.router.navigateByUrl(SystemPath.module_shop_registration);
     },

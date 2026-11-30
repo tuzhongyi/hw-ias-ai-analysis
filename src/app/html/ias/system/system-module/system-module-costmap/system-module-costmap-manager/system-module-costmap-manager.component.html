@@ -1,0 +1,74 @@
+<div
+  class="system-module-costmap-manager root-router"
+  [style.padding]="iswindow ? 0 : undefined"
+>
+  <div class="system-module-costmap-manager-head">
+    <div class="system-module-costmap-manager-head-filter">
+      <div class="forms">
+        <div class="form-item">
+          <div class="form-item-text">名称</div>
+          <div class="form-item-value">
+            <input type="text" [(ngModel)]="table.args.name" />
+          </div>
+        </div>
+        <div class="form-item">
+          <button class="button-clip-gradient" (click)="onsearch()">查找</button>
+        </div>
+      </div>
+    </div>
+    <div class="system-module-costmap-manager-head-operation" *ngIf="operable">
+      <upload-control
+        [accept]="upload.accept"
+        [type]="upload.type"
+        [multiple]="true"
+        (upload)="upload.do($event)"
+      >
+        <button class="button-clip-gradient">加载</button>
+      </upload-control>
+    </div>
+  </div>
+  <div class="system-module-costmap-manager-body">
+    <div class="system-module-costmap-manager-body-table">
+      <ias-system-module-costmap-table
+        [operable]="operable"
+        [args]="table.args"
+        [load]="table.load"
+        [selected]="table.selected"
+        (selectedChange)="table.onselect($event)"
+        (loaded)="table.onload($event)"
+        (modify)="edit.open($event)"
+        (delete)="delete.confirm($event)"
+      ></ias-system-module-costmap-table>
+    </div>
+    <div class="system-module-costmap-manager-body-map">
+      <ias-system-module-costmap-map
+        [data]="data"
+        [loading]="loading"
+        (loaded)="loading = false"
+      ></ias-system-module-costmap-map>
+    </div>
+  </div>
+
+  <confirm-window
+    *ngIf="window.confirm.show"
+    [model]="window.confirm"
+    [content]="window.confirm.content"
+    (ok)="delete.ok()"
+    (cancel)="delete.cancel()"
+  ></confirm-window>
+
+  <ias-window
+    *ngIf="window.details.show"
+    [Model]="window.details"
+    [style]="window.details.style"
+    [title]="window.details.title"
+  >
+    <ias-system-module-costmap-details-manager
+      [data]="window.details.data"
+      [binary]="window.details.binary"
+      [creating]="window.details.creating"
+      (ok)="edit.ok($event)"
+      (cancel)="edit.cancel()"
+    ></ias-system-module-costmap-details-manager>
+  </ias-window>
+</div>

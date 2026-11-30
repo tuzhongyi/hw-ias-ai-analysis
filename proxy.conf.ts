@@ -1,7 +1,7 @@
 const PROXY_CONFIG = [
   {
     context: ['/api/ver10/'],
-    target: 'https://garbage01.51hws.cn:5443',
+    target: 'http://192.168.18.147',
     changeOrigin: true,
 
     secure: false,
@@ -11,7 +11,7 @@ const PROXY_CONFIG = [
   },
   {
     context: ['/video/wsplayer/'],
-    target: 'https://garbage01.51hws.cn:5443',
+    target: 'http://192.168.18.147',
     changeOrigin: true,
 
     secure: false,

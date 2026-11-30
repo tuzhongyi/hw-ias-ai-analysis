@@ -70,6 +70,13 @@
           (click)="on.patrolsection()"
           *ngIf="display.route"
         ></ias-system-module-index-item>
+
+        <ias-system-module-index-item
+          name="代价地图"
+          icon="gps"
+          (click)="on.costmap()"
+          *ngIf="display.road"
+        ></ias-system-module-index-item>
       </div>
     </div>
   </div>
