@@ -13,7 +13,7 @@ export class MapPath {
 
   private base: string;
 
-  private get marker() {
+  get marker() {
     return new MapMarkerPath(this.base, this.local);
   }
 

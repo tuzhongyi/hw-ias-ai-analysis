@@ -1,0 +1,88 @@
+.system-task-inspection-manager {
+  width: 100%;
+  height: 100%;
+  position: relative;
+
+  /* 地图铺满整个组件，操作栏和任务列表都浮在它上面 */
+  &-map {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+
+    ias-system-module-costmap-map {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  &-head {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 60px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    padding: 0 25px;
+    box-sizing: border-box;
+    background: rgba(5, 13, 21, 0.85);
+    border-bottom: 1px solid #2d76ce;
+
+    .forms {
+      width: 100%;
+      align-items: center;
+
+      .form-item-text {
+        width: auto;
+        white-space: nowrap;
+      }
+
+      .form-item-value {
+        width: 220px;
+
+        &.fill {
+          height: 36px;
+          width: 220px;
+        }
+      }
+
+      /* 添加按钮靠右 */
+      .form-item.add {
+        margin-left: auto;
+      }
+    }
+  }
+
+  /* 任务列表：浮在地图内的左侧，选好代价地图后滑入 */
+  &-list {
+    position: absolute;
+    top: 60px;
+    left: 0;
+    width: 25%;
+    height: calc(100% - 60px);
+    z-index: 1;
+    box-sizing: border-box;
+
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: all 0.5s;
+
+    &.show {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+    }
+  }
+
+}
+
+/* 与全局 :where(.root-router) 配套：组件样式到位后再显示，避免切页时先出排版 */
+:where(.root-router) {
+  display: block;
+}

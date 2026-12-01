@@ -1,43 +1,30 @@
 <div class="system-task-index root-router">
   <div class="system-task-index-body">
     <div class="system-task-index-body-list">
-      <div
-        class="system-task-index-body-list-item"
+      <ias-system-module-index-item
+        name="商铺任务"
+        icon="shop"
         (click)="on.shop()"
         *ngIf="display.shop"
-      >
-        <div
-          class="system-task-index-body-list-item-icon"
-          [style.background-image]="
-            'url(' + Path.image.system.module.shop + ')'
-          "
-        ></div>
-        <div class="system-task-index-body-list-item-name">商铺任务</div>
-      </div>
-      <div
-        class="system-task-index-body-list-item"
+      ></ias-system-module-index-item>
+      <ias-system-module-index-item
+        name="定制场景"
+        icon="gps"
         (click)="on.gps()"
         *ngIf="display.gps"
-      >
-        <div
-          class="system-task-index-body-list-item-icon"
-          [style.background-image]="'url(' + Path.image.system.module.gps + ')'"
-        ></div>
-        <div class="system-task-index-body-list-item-name">定制场景</div>
-      </div>
-      <div
-        class="system-task-index-body-list-item"
+      ></ias-system-module-index-item>
+      <ias-system-module-index-item
+        name="道路部件"
+        icon="road_object"
         (click)="on.road_object()"
         *ngIf="display.gps"
-      >
-        <div
-          class="system-task-index-body-list-item-icon"
-          [style.background-image]="
-            'url(' + Path.image.system.module.road_object + ')'
-          "
-        ></div>
-        <div class="system-task-index-body-list-item-name">道路部件</div>
-      </div>
+      ></ias-system-module-index-item>
+      <ias-system-module-index-item
+        name="街面巡查"
+        icon="road"
+        (click)="on.inspection()"
+        *ngIf="display.gps"
+      ></ias-system-module-index-item>
     </div>
   </div>
 </div>

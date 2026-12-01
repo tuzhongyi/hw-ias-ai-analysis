@@ -1,5 +1,5 @@
 import { Costmap2D } from '../../../../../../../common/data-core/models/arm/ros2/costmap-2d.model';
-import { PGMPixels } from '../system-module-costmap.pgm';
+import { PGMPixels } from '../../../../../share/costmap/pgm.tool';
 
 /** 选中的 PGM 原文件 */
 export interface SystemModuleCostmapLocalSource {

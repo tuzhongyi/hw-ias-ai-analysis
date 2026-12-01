@@ -1,0 +1,83 @@
+<div class="system-task-inspection-details-points root-router">
+  <div class="body">
+    <ng-container *ngIf="selected as pose">
+      <div class="forms">
+        <div class="form-item">
+          <div class="form-item-text">名称</div>
+          <div class="form-item-value">
+            <input type="text" [(ngModel)]="pose.Name" />
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text">坐标</div>
+          <div class="form-item-value">
+            <input
+              type="text"
+              [readOnly]="true"
+              [value]="
+                (pose.Pose.X | number: '1.2-2') +
+                ', ' +
+                (pose.Pose.Y | number: '1.2-2')
+              "
+            />
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text">偏航</div>
+          <div class="form-item-value unit">
+            <input type="number" step="0.1" [(ngModel)]="pose.Pose.Course" />
+            <i>°</i>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <div class="actions-head">
+          <div class="actions-title">行为</div>
+          <div class="button-group">
+            <button class="button-clip-gradient" (click)="on.add()">
+              添加行为
+            </button>
+            <button class="button-clip-blue" (click)="on.remove()">
+              删除途径点
+            </button>
+          </div>
+        </div>
+        <div class="actions-body">
+          <div class="action" *ngFor="let action of actions; let ai = index">
+            <div class="action-order">{{ action.Order }}：</div>
+            <div class="action-type">
+              <select [(ngModel)]="action.ActionType">
+                <option
+                  *ngFor="let item of source.actions"
+                  [ngValue]="item.Value"
+                >
+                  {{ item.Name }}
+                </option>
+              </select>
+            </div>
+            <div class="action-duration unit">
+              <input
+                type="number"
+                min="0"
+                step="0.1"
+                [(ngModel)]="action.Duration"
+              />
+              <i>秒</i>
+            </div>
+            <div
+              class="button action-remove"
+              title="删除"
+              (click)="on.removeaction(ai)"
+            >
+              <i class="howell-icon-delete2"></i>
+            </div>
+          </div>
+          <div class="empty" *ngIf="actions.length == 0">暂无行为</div>
+        </div>
+      </div>
+    </ng-container>
+
+    <div class="empty" *ngIf="datas.length == 0">在地图上点击添加途径点</div>
+  </div>
+</div>

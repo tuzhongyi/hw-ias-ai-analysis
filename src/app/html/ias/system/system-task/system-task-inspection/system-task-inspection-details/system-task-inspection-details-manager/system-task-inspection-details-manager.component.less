@@ -1,0 +1,145 @@
+.system-task-inspection-details-manager {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+
+  @foot-height: 36px;
+  @gap: 10px;
+
+  gap: @gap;
+
+  /* 三列：地图 | 信息 + 工作表 | 途径点，比例参照 system-task-result */
+  &-body {
+    width: 100%;
+    height: calc(100% - @foot-height - @gap);
+    min-height: 0;
+    display: flex;
+    justify-content: space-between;
+    gap: @gap;
+
+    @content-width: calc(100% - @gap * 2);
+
+    > * {
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .system-task-inspection-details-manager-map {
+      width: calc(@content-width * 0.45);
+    }
+
+    .system-task-inspection-details-manager-middle {
+      width: calc(@content-width * 0.275);
+    }
+
+    .system-task-inspection-details-manager-points {
+      width: calc(@content-width * 0.275);
+    }
+  }
+
+  &-map {
+    padding: 0;
+
+    ias-system-task-inspection-map {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  /* 中间列：任务信息 + 工作表，放不下时整列滚动 */
+  &-middle {
+    display: flex;
+    flex-direction: column;
+    gap: @gap;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 4px;
+    box-sizing: border-box;
+  }
+
+  &-info {
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+
+  &-schedule {
+    flex: 1 1 auto;
+    min-height: 320px;
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-body {
+      position: relative;
+      height: calc(100% - 28px - 10px);
+
+      .mask {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 10;
+      }
+
+      ::ng-deep {
+        .segment-day-body {
+          height: calc(100% - 46px);
+        }
+
+        .segment-day-foot {
+          height: 46px;
+        }
+      }
+    }
+  }
+
+  /* 途径点：标题 + 序号按钮（挂在标题行最右侧） */
+  &-points {
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+
+      .tab {
+        width: 26px;
+        height: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #2d76ce;
+        color: #a9c7e8;
+        cursor: pointer;
+        box-sizing: border-box;
+
+        &.selected {
+          background: rgba(45, 118, 206, 0.4);
+          color: white;
+        }
+      }
+    }
+  }
+
+  &-foot {
+    width: 100%;
+    height: @foot-height;
+    flex-shrink: 0;
+    justify-content: flex-end;
+  }
+}
+
+/* 与全局 :where(.root-router) 配套：组件样式到位后再显示，避免切页时先出排版 */
+:where(.root-router) {
+  display: block;
+}

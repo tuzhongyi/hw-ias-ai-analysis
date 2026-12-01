@@ -62,6 +62,31 @@ export class GeoPointTool {
     return distance;
   }
 
+  /**
+   * 从某点出发，沿指定方位角（正北为 0、顺时针，单位：度）走指定距离（米）后的新坐标。
+   * 和 distance / direction 配套，用来在「经纬度」和「局部米坐标」之间换算
+   */
+  position(point: GeoPoint, direction: number, distance: number): GeoPoint {
+    const r = 6378137; // 地球半径，单位为米
+    const δ = distance / r;
+    const θ = this.radians(direction);
+    const φ1 = this.radians(point[1]);
+    const λ1 = this.radians(point[0]);
+
+    const φ2 = Math.asin(
+      Math.sin(φ1) * Math.cos(δ) +
+        Math.cos(φ1) * Math.sin(δ) * Math.cos(θ),
+    );
+    const λ2 =
+      λ1 +
+      Math.atan2(
+        Math.sin(θ) * Math.sin(δ) * Math.cos(φ1),
+        Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2),
+      );
+
+    return [this.degrees(λ2), this.degrees(φ2)];
+  }
+
   /** 最近点 */
   closest(
     points: GeoPoint[],

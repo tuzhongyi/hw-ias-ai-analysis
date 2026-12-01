@@ -3,6 +3,7 @@ export class SizeMapTool {
   point = {
     normal: new Size(48 * 0.7, 48 * 0.7),
     small: new Size(48 * 0.5, 48 * 0.5),
+    solid: new Size(51 * 0.5, 70 * 0.5),
   };
   alarm = {
     small: new Size(60 * 0.1, 60 * 0.1),

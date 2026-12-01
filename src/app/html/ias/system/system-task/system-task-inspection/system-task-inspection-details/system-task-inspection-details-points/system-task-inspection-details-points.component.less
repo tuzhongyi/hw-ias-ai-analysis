@@ -1,0 +1,145 @@
+.system-task-inspection-details-points {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+
+  .body {
+    flex-grow: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
+
+  /* 和任务信息同一套间距：标签 64px、行高 36px、间距 10px */
+  .forms {
+    flex-direction: column;
+    gap: 10px;
+    flex-shrink: 0;
+
+    .form-item {
+      height: 36px;
+
+      &-text {
+        width: 64px;
+        flex-shrink: 0;
+      }
+
+      &-value {
+        width: calc(100% - 64px - 15px);
+        min-width: 0;
+      }
+    }
+  }
+
+  .actions {
+    flex-grow: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    &-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+
+      .actions-title {
+        color: #a9c7e8;
+        font-size: 14px;
+      }
+
+    }
+
+    &-body {
+      flex-grow: 1;
+      min-height: 0;
+      overflow-y: auto;
+      border: 1px solid #2d76ce;
+      box-sizing: border-box;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+
+      .action {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+
+        &-type {
+          flex-grow: 1;
+          min-width: 0;
+
+          select {
+            width: 100%;
+          }
+        }
+
+        &-duration {
+          width: 96px;
+          flex-shrink: 0;
+          position: relative;
+
+          input {
+            width: 100%;
+            padding-right: 30px;
+          }
+
+          i {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-style: normal;
+            color: #71acff;
+            pointer-events: none;
+          }
+        }
+
+        &-order {
+          flex-shrink: 0;
+        }
+
+        &-remove {
+          width: 24px;
+          height: 24px;
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          color: #ff6b6b;
+        }
+      }
+
+      .empty {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #6f8db3;
+        font-size: 13px;
+      }
+    }
+  }
+
+  .body>.empty {
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6f8db3;
+    font-size: 13px;
+  }
+}
+
+/* 与全局 :where(.root-router) 配套：组件样式到位后再显示，避免切页时先出排版 */
+:where(.root-router) {
+  display: block;
+}

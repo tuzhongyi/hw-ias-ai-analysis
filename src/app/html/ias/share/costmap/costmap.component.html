@@ -1,0 +1,12 @@
+<ias-costmap-map
+  [container]="container"
+  [data]="data"
+  [loading]="loading"
+  [point]="point"
+  [points]="points"
+  [editable]="editable"
+  [routeable]="routeable"
+  (mapclick)="mapclick.emit($event)"
+  (pointclick)="pointclick.emit($event)"
+  (loaded)="loaded.emit()"
+></ias-costmap-map>

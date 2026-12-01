@@ -8,5 +8,5 @@ import { Component, Input } from '@angular/core';
 })
 export class SystemModuleIndexItemComponent {
   @Input() name = '';
-  @Input() icon: 'shop' | 'road' | 'gps' | 'analysis' = 'shop';
+  @Input() icon: 'shop' | 'road' | 'gps' | 'analysis' | 'road_object' = 'shop';
 }

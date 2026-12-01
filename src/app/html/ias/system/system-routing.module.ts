@@ -41,6 +41,7 @@ import { SystemStatisticRoadObjectManagerComponent } from './system-statistic/sy
 import { SystemTaskComponent } from './system-task/component/system-task.component';
 import { SystemModuleGpsTaskManagerComponent } from './system-task/system-module-gps-task/system-module-gps-task-manager/system-module-gps-task-manager.component';
 import { SystemTaskIndexComponent } from './system-task/system-task-index/system-task-index.component';
+import { SystemTaskInspectionManagerComponent } from './system-task/system-task-inspection/system-task-inspection-manager/system-task-inspection-manager.component';
 import { SystemTaskRoadObjectManagerComponent } from './system-task/system-task-road-object/system-task-road-object-manager/system-task-road-object-manager.component';
 import { SystemTaskFileManagerComponent } from './system-task/system-task-shop/system-task-file/system-task-file-manager/system-task-file-manager.component';
 import { SystemTaskManagerComponent } from './system-task/system-task-shop/system-task-manager/system-task-manager.component';
@@ -103,7 +104,13 @@ const routes: Routes = [
           {
             path: 'road-object',
             component: SystemTaskRoadObjectManagerComponent,
-            data: { title: '道路部件任务' },
+            // 页面自己画了带按钮的标题栏，外层不再重复一条
+            data: { title: '道路部件任务', headable: false },
+          },
+          {
+            path: 'inspection',
+            component: SystemTaskInspectionManagerComponent,
+            data: { title: '街面巡查任务' },
           },
         ],
       },

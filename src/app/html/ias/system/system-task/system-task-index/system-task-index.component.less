@@ -8,7 +8,6 @@
   &-body {
     width: 100%;
     height: 100%;
-
     box-sizing: border-box;
 
     &-list {
@@ -17,43 +16,11 @@
       flex-wrap: wrap;
       gap: 20px;
 
-      &-item {
-        cursor: pointer;
-        width: calc((100% - 20px * 2) / 3);
+      // 磁贴尺寸由父组件决定，和 AI功能模块 的列表保持一致
+      & > * {
+        flex: 0 0 auto;
+        width: calc((100% - 20px * 4) / 5);
         aspect-ratio: 605/277;
-        background-image: url("../../../../../../assets/image/system/module/system-module-background.png");
-        background-size: 100% 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 15px;
-        padding-left: 20px;
-        box-sizing: border-box;
-        transition: all 0.75s;
-
-        &:hover {
-          background-image: url("../../../../../../assets/image/system/module/system-module-background-hover.png");
-          color: white;
-        }
-
-        &-icon {
-          height: 100%;
-          aspect-ratio: 224/266;
-          background-repeat: no-repeat;
-          background-size: 100% 100%;
-
-        }
-
-        &-name {
-          font-size: 40px;
-          max-width: 50%;
-
-          min-width: 200px;
-          min-width: 33.3333333%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
       }
     }
   }

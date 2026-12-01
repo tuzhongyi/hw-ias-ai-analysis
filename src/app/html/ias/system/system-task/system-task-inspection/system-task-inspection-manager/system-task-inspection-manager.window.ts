@@ -1,0 +1,28 @@
+import { WindowViewModel } from '../../../../../../common/components/window-control/window.model';
+import { InspectionTask } from '../../../../../../common/data-core/models/arm/ros2/inspection-task.model';
+import { SizeTool } from '../../../../../../common/tools/size-tool/size.tool';
+
+export class SystemTaskInspectionManagerWindow {
+  confirm = new ConfirmWindow();
+  details = new DetailsWindow();
+}
+
+class ConfirmWindow extends WindowViewModel {
+  get content() {
+    return `是否删除巡查任务 ${this.data?.Name ?? ''} ？`;
+  }
+  data?: InspectionTask;
+}
+
+class DetailsWindow extends WindowViewModel {
+  get title() {
+    return this.data ? '巡查任务信息' : '新增巡查任务';
+  }
+  style = {
+    ...SizeTool.window.max,
+  };
+  /** 要编辑的任务；不传就是新增 */
+  data?: InspectionTask;
+  /** 新增时任务归属的代价地图 */
+  costmapId?: string;
+}

@@ -1,0 +1,40 @@
+<div class="system-task-inspection-details-info root-router">
+  <div class="forms">
+    <div class="form-item">
+      <div class="form-item-text">任务名称<span class="must">*</span></div>
+      <div class="form-item-value">
+        <input type="text" [(ngModel)]="data.Name" />
+      </div>
+    </div>
+    <div class="form-item">
+      <div class="form-item-text">任务类型</div>
+      <div class="form-item-value fill">
+        <hw-select [(selected)]="data.TaskType" [nullable]="false">
+          <select [(ngModel)]="data.TaskType">
+            <option *ngFor="let item of source.types" [ngValue]="item.Value">
+              {{ item.Name }}
+            </option>
+          </select>
+        </hw-select>
+      </div>
+    </div>
+    <div class="form-item">
+      <div class="form-item-text">执行设备<span class="must">*</span></div>
+      <div class="form-item-value fill">
+        <hw-select [(selected)]="data.MobileDeviceId" [nullable]="false">
+          <select [(ngModel)]="data.MobileDeviceId">
+            <option *ngFor="let item of source.devices" [ngValue]="item.Id">
+              {{ item.Name }}
+            </option>
+          </select>
+        </hw-select>
+      </div>
+    </div>
+    <div class="form-item textarea">
+      <div class="form-item-text baseline textarea">描述</div>
+      <div class="form-item-value">
+        <textarea [(ngModel)]="data.Description"></textarea>
+      </div>
+    </div>
+  </div>
+</div>

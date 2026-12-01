@@ -1,0 +1,12 @@
+<div class="system-task-inspection-map root-router">
+  <ias-costmap
+    [container]="container"
+    [data]="data"
+    [loading]="loading"
+    [points]="points"
+    [editable]="editable"
+    [routeable]="routeable"
+    (mapclick)="mapclick.emit($event)"
+    (pointclick)="pointclick.emit($event)"
+  ></ias-costmap>
+</div>

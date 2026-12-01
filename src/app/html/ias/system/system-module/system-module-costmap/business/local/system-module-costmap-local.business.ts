@@ -3,7 +3,7 @@ import { Costmap2DEnuOrigin } from '../../../../../../../common/data-core/models
 import { Costmap2DPoint } from '../../../../../../../common/data-core/models/arm/ros2/costmap-2d-point.model';
 import { Costmap2D } from '../../../../../../../common/data-core/models/arm/ros2/costmap-2d.model';
 import { GeoTool } from '../../../../../../../common/tools/geo-tool/geo.tool';
-import { PGMTool } from '../system-module-costmap.pgm';
+import { PGMTool } from '../../../../../share/costmap/pgm.tool';
 import { CostmapGeoTool } from './system-module-costmap-local.geo';
 import {
   CostmapGeoAnchor,
@@ -175,22 +175,20 @@ export class SystemModuleCostmapLocal {
     let mx = -(anchor?.pgm?.col ?? 0) * resolution;
     let my = (anchor?.pgm?.row ?? 0) * resolution;
 
-    let rad = ((transform?.yawDeg ?? 0) * Math.PI) / 180;
-    let cos = Math.cos(rad);
-    let sin = Math.sin(rad);
-    let east = mx * cos - my * sin;
-    let north = mx * sin + my * cos;
+    // 地图原点的经纬度是 WGS84；Course 是图上方向相对正北的顺时针角 = −yawDeg
+    let yaw = transform?.yawDeg ?? 0;
+    let course = (360 - (yaw % 360)) % 360;
+    let position = GeoTool.costmap.toGeo(
+      { longitude: geo.lon, latitude: geo.lat, course },
+      mx,
+      my,
+    );
 
-    let metersPerLatitude = 111320;
-    let metersPerLongitude =
-      metersPerLatitude * Math.cos((geo.lat * Math.PI) / 180);
-    let longitude = geo.lon + east / metersPerLongitude;
-    let latitude = geo.lat + north / metersPerLatitude;
-
-    let position = GeoTool.point.convert.wgs84.to.gcj02(longitude, latitude);
+    // WGS84 → 本系统内存里的 GCJ02
+    let gcj02 = GeoTool.point.convert.wgs84.to.gcj02(position[0], position[1]);
     return [
-      position[0] + GeoTool.point.offset.longitude,
-      position[1] + GeoTool.point.offset.latitude,
+      gcj02[0] + GeoTool.point.offset.longitude,
+      gcj02[1] + GeoTool.point.offset.latitude,
     ];
   }
 

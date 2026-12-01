@@ -41,11 +41,12 @@
       ></ias-system-module-costmap-table>
     </div>
     <div class="system-module-costmap-manager-body-map">
-      <ias-system-module-costmap-map
+      <ias-costmap
+        container="system-module-costmap-map"
         [data]="data"
         [loading]="loading"
         (loaded)="loading = false"
-      ></ias-system-module-costmap-map>
+      ></ias-costmap>
     </div>
   </div>
 

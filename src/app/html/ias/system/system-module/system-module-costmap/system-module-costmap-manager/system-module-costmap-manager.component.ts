@@ -9,10 +9,11 @@ import {
 } from '../../../../../../common/components/upload-control/upload-control.model';
 import { WindowConfirmComponent } from '../../../../../../common/components/window-confirm/window-confirm.component';
 import { Costmap2D } from '../../../../../../common/data-core/models/arm/ros2/costmap-2d.model';
+import { CostmapBusiness } from '../../../../share/costmap/costmap.business';
+import { CostmapComponent } from '../../../../share/costmap/costmap.component';
 import { WindowComponent } from '../../../../share/window/component/window.component';
-import { SystemModuleCostmapBusiness } from '../business/system-module-costmap.business';
+import { SystemModuleCostmapLocal } from '../business/local/system-module-costmap-local.business';
 import { SystemModuleCostmapDetailsManagerComponent } from '../system-module-costmap-details/system-module-costmap-details-manager/system-module-costmap-details-manager.component';
-import { SystemModuleCostmapMapComponent } from '../system-module-costmap-map/system-module-costmap-map.component';
 import { SystemModuleCostmapTableComponent } from '../system-module-costmap-table/system-module-costmap-table.component';
 import { SystemModuleCostmapTableArgs } from '../system-module-costmap-table/system-module-costmap-table.model';
 import { SystemModuleCostmapManagerWindow } from './system-module-costmap-manager.window';
@@ -26,12 +27,11 @@ import { SystemModuleCostmapManagerWindow } from './system-module-costmap-manage
     WindowComponent,
     WindowConfirmComponent,
     SystemModuleCostmapTableComponent,
-    SystemModuleCostmapMapComponent,
+    CostmapComponent,
     SystemModuleCostmapDetailsManagerComponent,
   ],
   templateUrl: './system-module-costmap-manager.component.html',
   styleUrl: './system-module-costmap-manager.component.less',
-  providers: [SystemModuleCostmapBusiness],
 })
 export class SystemModuleCostmapManagerComponent {
   @Input() iswindow = false;
@@ -42,8 +42,11 @@ export class SystemModuleCostmapManagerComponent {
   /** 取信息 + PGM 的阶段；渲染阶段由地图组件自己管 */
   loading = false;
 
+  /** 本地文件：PGM + geo.json → Costmap2D */
+  local = new SystemModuleCostmapLocal();
+
   constructor(
-    private business: SystemModuleCostmapBusiness,
+    private business: CostmapBusiness,
     private toastr: ToastrService,
   ) {}
 
@@ -122,7 +125,7 @@ export class SystemModuleCostmapManagerComponent {
       return;
     }
 
-    let loaded = await this.business.local.load(files);
+    let loaded = await this.local.load(files);
     if (!loaded) {
       return;
     }

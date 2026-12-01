@@ -1,0 +1,115 @@
+<div class="system-task-inspection-manager root-router">
+  <div class="system-task-inspection-manager-map">
+    <ias-system-task-inspection-map
+      [data]="costmap.selected"
+      [loading]="loading"
+      [points]="points"
+    ></ias-system-task-inspection-map>
+  </div>
+
+  <div class="system-task-inspection-manager-head">
+    <div class="forms">
+      <div class="form-item">
+        <div class="form-item-text">代价地图</div>
+        <div class="form-item-value fill">
+          <hw-select
+            [(selected)]="task.table.args.costmapId"
+            [nullable]="false"
+          >
+            <select
+              [(ngModel)]="task.table.args.costmapId"
+              (ngModelChange)="load()"
+            >
+              <option *ngFor="let item of costmap.datas" [ngValue]="item.Id">
+                {{ item.Name }}
+              </option>
+            </select>
+          </hw-select>
+        </div>
+      </div>
+
+      <div class="form-item">
+        <div class="form-item-text">任务类型</div>
+        <div class="form-item-value fill">
+          <hw-select [(selected)]="task.table.args.type" [nullable]="true">
+            <select [(ngModel)]="task.table.args.type">
+              <option *ngFor="let item of source.types" [ngValue]="item.Value">
+                {{ item.Name }}
+              </option>
+            </select>
+          </hw-select>
+        </div>
+      </div>
+
+      <div class="form-item">
+        <div class="form-item-text">任务名称</div>
+        <div class="form-item-value">
+          <input type="text" [(ngModel)]="task.table.args.name" />
+        </div>
+      </div>
+
+      <div class="form-item">
+        <button class="button-clip-gradient" (click)="task.table.to.search()">
+          查找
+        </button>
+      </div>
+
+      <div class="form-item add">
+        <button
+          class="button-clip-gradient"
+          [disabled]="!task.table.args.costmapId"
+          (click)="task.details.to.open()"
+        >
+          添加
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div
+    class="system-task-inspection-manager-list"
+    [class.show]="task.table.show"
+  >
+    <ias-system-main-card-container [title]="'任务列表'">
+      <div
+        ngProjectAs="system-main-card-container-operation"
+        class="system-main-card-container-operation"
+      >
+        <button (click)="task.table.to.close()">
+          <i class="howell-icon-Close"></i>
+        </button>
+      </div>
+      <ias-system-task-inspection-table
+        [datas]="task.table.datas"
+        [selected]="task.table.selected"
+        [types]="source.types"
+        (selectedChange)="task.table.on.select($event)"
+        (modify)="task.details.to.open($event)"
+        (delete)="task.delete.confirm($event)"
+      ></ias-system-task-inspection-table>
+    </ias-system-main-card-container>
+  </div>
+
+  <confirm-window
+    *ngIf="window.confirm.show"
+    [model]="window.confirm"
+    [content]="window.confirm.content"
+    (ok)="task.delete.ok()"
+    (cancel)="task.delete.cancel()"
+  ></confirm-window>
+
+  <ias-window
+    *ngIf="window.details.show"
+    [Model]="window.details"
+    [style]="window.details.style"
+    [title]="window.details.title"
+  >
+    <ias-system-task-inspection-details-manager
+      [task]="window.details.data"
+      [costmap]="costmap.selected"
+      [costmapId]="window.details.costmapId"
+      (ok)="task.details.on.ok($event)"
+      (cancel)="task.details.on.cancel()"
+    ></ias-system-task-inspection-details-manager>
+  </ias-window>
+</div>

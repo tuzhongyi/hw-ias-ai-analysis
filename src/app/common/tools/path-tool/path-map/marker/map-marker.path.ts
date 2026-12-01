@@ -15,6 +15,16 @@ export class MapMarkerPath {
 
   private basic: string;
 
+  /** 通用的红色点标记 */
+  get red() {
+    return `${this.basic}-red.png`;
+  }
+
+  /** 通用的蓝色点标记（选中态） */
+  get blue() {
+    return `${this.basic}-blue.png`;
+  }
+
   get object() {
     return new MapMarkerObjectPath(this.basic);
   }

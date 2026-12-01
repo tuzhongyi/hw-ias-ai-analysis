@@ -3,7 +3,7 @@ import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { Costmap2D } from '../../../../../../../common/data-core/models/arm/ros2/costmap-2d.model';
-import { SystemModuleCostmapBusiness } from '../../business/system-module-costmap.business';
+import { CostmapBusiness } from '../../../../../share/costmap/costmap.business';
 import { SystemModuleCostmapDetailsInfoComponent } from '../system-module-costmap-details-info/system-module-costmap-details-info.component';
 import { SystemModuleCostmapDetailsMapComponent } from '../system-module-costmap-details-map/system-module-costmap-details-map.component';
 
@@ -17,7 +17,7 @@ import { SystemModuleCostmapDetailsMapComponent } from '../system-module-costmap
   ],
   templateUrl: './system-module-costmap-details-manager.component.html',
   styleUrl: './system-module-costmap-details-manager.component.less',
-  providers: [SystemModuleCostmapBusiness],
+
 })
 export class SystemModuleCostmapDetailsManagerComponent implements OnInit {
   /** 代价地图：新建时是本地转换出来的，编辑时是列表里的那条 */
@@ -30,7 +30,7 @@ export class SystemModuleCostmapDetailsManagerComponent implements OnInit {
   @Output() cancel = new EventEmitter<void>();
 
   constructor(
-    private business: SystemModuleCostmapBusiness,
+    private business: CostmapBusiness,
     private toastr: ToastrService,
   ) {}
 
