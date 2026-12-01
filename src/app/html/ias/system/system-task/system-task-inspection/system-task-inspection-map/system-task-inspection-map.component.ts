@@ -17,8 +17,10 @@ import { CostmapComponent } from '../../../../share/costmap/costmap.component';
 export class SystemTaskInspectionMapComponent {
   /** 地图容器 id：页面和详情窗各有一张，不能重名 */
   @Input() container = 'system-task-inspection-map';
-  /** 代价地图（带 PGM 的 base64） */
+  /** 代价地图信息 */
   @Input() data?: Costmap2D;
+  /** PGM 二进制，地图直接用它出图 */
+  @Input() binary?: ArrayBuffer;
   /** 取数阶段是否在加载 */
   @Input() loading = false;
   /** 叠加在地图上的点位（途径点 marker） */

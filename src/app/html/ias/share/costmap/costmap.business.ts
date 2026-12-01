@@ -22,6 +22,12 @@ export interface CostmapLoaded {
 export class CostmapBusiness {
   constructor(private service: ArmRos2RequestService) {}
 
+  /**
+   * 最近预览过的代价地图：一张 PGM 动辄几十 MB，
+   * 列表里点来点去没必要每次都重新下载
+   */
+  private cache = new Map<string, CostmapLoaded>();
+
   /** 可选的代价地图 */
   costmaps(): Promise<Costmap2D[]> {
     return this.service.costmap.all();
@@ -29,26 +35,37 @@ export class CostmapBusiness {
 
   /** 增：创建代价地图（json + map 二进制 PGM） */
   create(data: Costmap2D, map: ArrayBuffer) {
+    this.cache.clear();
     return this.service.costmap.create(this.to.payload(data), map);
   }
 
   /** 改 */
   update(data: Costmap2D) {
+    this.cache.clear();
     return this.service.costmap.update(this.to.payload(data));
   }
 
   /** 删 */
   delete(id: string) {
+    this.cache.delete(id);
     return this.service.costmap.delete(id);
   }
 
   /**
-   * 加载：先取信息，再取 PGM。
-   * 协议里二进制是单独一个接口（BinaryData），没法跟信息一起拿
+   * 加载：信息和 PGM 是两个接口，但 id 已知，可以并发取，
+   * 省掉一次串行等待（PGM 通常几十 MB，串行时等于白等一次往返）
    */
   async load(id: string): Promise<CostmapLoaded> {
-    let data = await this.service.costmap.get(id);
-    let binary = await this.service.costmap.binary.data(id);
+    let start = performance.now();
+    let [data, binary] = await Promise.all([
+      this.service.costmap.get(id),
+      this.service.costmap.binary.data(id),
+    ]);
+    console.debug(
+      `[costmap] 下载 ${(performance.now() - start).toFixed(0)}ms，PGM ${(
+        binary.byteLength / 1048576
+      ).toFixed(1)}MB`,
+    );
     return { data, binary };
   }
 
@@ -68,36 +85,44 @@ export class CostmapBusiness {
   }
 
   /**
-   * 选中列表里的一张代价地图，返回直接能交给地图的 Costmap2D。
-   * 地图那边把 BinaryMD5 当 base64 的 PGM 数据解析，所以这里把
-   * BinaryData 拉回来的二进制转成 base64 塞进去
+   * 选中列表里的一张代价地图：信息和 PGM 分开返回。
+   * 地图组件直接吃二进制，不做 base64 转来转去（只有创建时才需要原始二进制）
    */
-  async preview(id: string): Promise<Costmap2D> {
-    let { data, binary } = await this.load(id);
-    data.BinaryMD5 = this.to.convert(binary);
-    return this.localize(data);
+  async preview(id: string): Promise<CostmapLoaded> {
+    let cached = this.cache.get(id);
+    if (cached) {
+      return cached;
+    }
+
+    let loaded = await this.load(id);
+    let result: CostmapLoaded = {
+      data: this.localize(loaded.data),
+      binary: loaded.binary,
+    };
+    this.cache.set(id, result);
+    // 只留最近两张，别把几十 MB 的二进制全攒着
+    if (this.cache.size > 2) {
+      let first = this.cache.keys().next().value;
+      if (first !== undefined) {
+        this.cache.delete(first);
+      }
+    }
+    return result;
   }
 
-  /** 只取 PGM 并转成 base64，给只拿到列表数据的地图用（比如详情页） */
-  async base64(id: string): Promise<string> {
-    let binary = await this.service.costmap.binary.data(id);
-    return this.to.convert(binary);
+  /** 只取 PGM 二进制，给只拿到列表数据的地图用（比如详情页） */
+  async binary(id: string): Promise<ArrayBuffer> {
+    let cached = this.cache.get(id);
+    if (cached) {
+      return cached.binary;
+    }
+    return this.service.costmap.binary.data(id);
   }
 
   private to = {
-    /** ArrayBuffer → base64；分块拼接，避免几千万字符的长字符串相加 */
-    convert: (binary: ArrayBuffer): string => {
-      let bytes = new Uint8Array(binary);
-      let chunks: string[] = [];
-      let size = 8192;
-      for (let i = 0; i < bytes.length; i += size) {
-        chunks.push(String.fromCharCode(...bytes.subarray(i, i + size)));
-      }
-      return window.btoa(chunks.join(''));
-    },
     /**
      * 提交给服务端的副本：
-     * - BinaryMD5 在页面上存的是 base64 的 PGM，协议里它是二进制数据的 MD5，清掉由服务端算
+     * - BinaryMD5 在协议里是二进制数据的 MD5，页面不再拿它存图片，清掉由服务端按二进制算
      * - BirthPoint 的经纬度在内存里是 GCJ02，提交前转回 WGS84
      */
     payload: (data: Costmap2D): Costmap2D => {

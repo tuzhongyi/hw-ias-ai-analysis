@@ -25,4 +25,6 @@ class DetailsWindow extends WindowViewModel {
   data?: InspectionTask;
   /** 新增时任务归属的代价地图 */
   costmapId?: string;
+  /** 当前代价地图的 PGM 二进制，详情里的地图直接用它出图 */
+  binary?: ArrayBuffer;
 }

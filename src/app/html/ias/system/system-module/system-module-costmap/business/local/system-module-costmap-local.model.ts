@@ -10,7 +10,7 @@ export interface SystemModuleCostmapLocalSource {
 
 /** 本地加载的结果 */
 export interface SystemModuleCostmapLocalLoaded {
-  /** 转换出来的代价地图信息（图片数据在 BinaryMD5 里，base64） */
+  /** 转换出来的代价地图信息（不含图片，图片用下面的 binary） */
   data: Costmap2D;
   /** PGM 原始二进制，保存到服务端时原样提交 */
   binary: ArrayBuffer;

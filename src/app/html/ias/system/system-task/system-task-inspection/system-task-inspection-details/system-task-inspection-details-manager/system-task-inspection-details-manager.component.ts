@@ -49,8 +49,12 @@ export class SystemTaskInspectionDetailsManagerComponent
   @Input() task?: InspectionTask;
   /** 当前代价地图：地图显示 + 点击坐标换算都要用 */
   @Input() costmap?: Costmap2D;
+  /** 当前代价地图的 PGM 二进制，地图直接用它出图 */
+  @Input() binary?: ArrayBuffer;
   /** 新增时任务归属的代价地图 */
   @Input() costmapId?: string;
+  /** 可选的代价地图列表，详情表单里可以换 */
+  @Input() costmaps: Costmap2D[] = [];
   @Output() ok = new EventEmitter<InspectionTask>();
   @Output() cancel = new EventEmitter<void>();
 
@@ -66,7 +70,13 @@ export class SystemTaskInspectionDetailsManagerComponent
   /** 途径点面板当前选中的下标 */
   index = 0;
 
+  /** 地图当前显示的代价地图：表单里换代价地图时跟着换 */
+  view?: Costmap2D;
+  /** view 对应的 PGM 二进制 */
+  viewbinary?: ArrayBuffer;
+
   private tasktype?: number;
+  private viewid?: string;
 
   ngOnInit(): void {
     this.model = this.init();
@@ -74,6 +84,15 @@ export class SystemTaskInspectionDetailsManagerComponent
       this.schedule.data = this.model.Schedule;
     }
     this.tasktype = this.model.TaskType;
+
+    this.view = this.costmap;
+    this.viewbinary = this.binary;
+    this.viewid = this.model.CostmapId;
+    // 任务归属的代价地图和外面选中的不是同一张（少见）：单独取一次
+    if (this.costmap?.Id !== this.model.CostmapId) {
+      this.change(this.model.CostmapId, false);
+    }
+
     this.markers = this.refresh();
   }
 
@@ -88,6 +107,45 @@ export class SystemTaskInspectionDetailsManagerComponent
         this.markers = this.refresh();
       }
     }
+    // 表单里换代价地图：地图跟着换，途径点按新的世界坐标系作废
+    if (this.model.CostmapId !== this.viewid) {
+      this.viewid = this.model.CostmapId;
+      this.change(this.model.CostmapId, true);
+    }
+  }
+
+  /**
+   * 换地图：能复用外面传进来的那张就直接用，否则单独取信息和 PGM。
+   * clear = true 表示作废旧途径点（它们属于旧地图的坐标系）
+   */
+  private async change(id?: string, clear = true) {
+    if (!id) {
+      return;
+    }
+    if (clear) {
+      this.model.Poses = [];
+      this.index = 0;
+    }
+
+    if (this.costmap?.Id === id) {
+      this.view = this.costmap;
+      this.viewbinary = this.binary;
+      this.markers = this.refresh();
+      return;
+    }
+
+    try {
+      let loaded = await this.business.preview(id);
+      // 取的这段时间里又换了，这批结果作废
+      if (this.viewid !== id) {
+        return;
+      }
+      this.view = loaded.data;
+      this.viewbinary = loaded.binary;
+      this.markers = this.refresh();
+    } catch (e) {
+      console.error('[inspection] 代价地图加载失败', e);
+    }
   }
 
   /** 删除 / 裁剪后把选中下标收进有效范围 */
@@ -99,7 +157,7 @@ export class SystemTaskInspectionDetailsManagerComponent
 
   /** 途径点 → 地图 marker */
   private refresh(): Costmap2DMapPoint[] {
-    let anchor = GeoTool.costmap.anchor(this.costmap?.BirthPoint);
+    let anchor = GeoTool.costmap.anchor(this.view?.BirthPoint);
     if (!anchor) {
       return [];
     }
@@ -132,6 +190,8 @@ export class SystemTaskInspectionDetailsManagerComponent
       model.Poses = (this.task.Poses ?? []).map((x) => {
         let pose = Object.assign(new InspectionTaskPose(), x);
         pose.Pose = Object.assign(new Costmap2DPoint(), x.Pose ?? {});
+        // 旧任务的 Course 可能是空的，给个默认值，输入框才好显示
+        pose.Pose.Course ??= 0;
         // 行为也要深拷贝：Order 是自动序号，按当前顺序从 1 重排
         pose.Actions = (x.Actions ?? []).map((a, i) => {
           let action = Object.assign(new PoseAction(), a);
@@ -149,7 +209,7 @@ export class SystemTaskInspectionDetailsManagerComponent
   on = {
     /** 地图点击：经纬度 → 代价地图世界坐标，加/移动途径点 */
     clicked: (position: [number, number]) => {
-      let anchor = GeoTool.costmap.anchor(this.costmap?.BirthPoint);
+      let anchor = GeoTool.costmap.anchor(this.view?.BirthPoint);
       if (!anchor) {
         return;
       }
@@ -203,6 +263,10 @@ export class SystemTaskInspectionDetailsManagerComponent
       }
       if (!this.model.MobileDeviceId) {
         this.toastr.warning('请选择执行设备');
+        return;
+      }
+      if (!this.model.CostmapId) {
+        this.toastr.warning('请选择代价地图');
         return;
       }
       this.model.Name = name;

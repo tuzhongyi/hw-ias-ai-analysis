@@ -11,4 +11,6 @@ import { CostmapComponent } from '../../../../../share/costmap/costmap.component
 })
 export class SystemModuleCostmapDetailsMapComponent {
   @Input() data?: Costmap2D;
+  /** PGM 二进制 */
+  @Input() binary?: ArrayBuffer;
 }

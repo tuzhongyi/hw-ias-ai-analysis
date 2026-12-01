@@ -36,8 +36,8 @@ export class SystemModuleCostmapDetailsManagerComponent implements OnInit {
 
   /** 改的是副本，取消时不会污染外面那条 */
   model = new Costmap2D();
-  /** 给地图用的数据：model 的副本 + PGM（base64） */
-  view?: Costmap2D;
+  /** 给地图用的 PGM 二进制；新建时直接用外部传进来的，编辑时单独取一次 */
+  view?: ArrayBuffer;
 
   async ngOnInit() {
     if (!this.data) {
@@ -51,18 +51,14 @@ export class SystemModuleCostmapDetailsManagerComponent implements OnInit {
     }
 
     if (this.creating) {
-      // 本地加载的数据里已经带着 base64 的 PGM，直接给地图
-      this.view = Object.assign(new Costmap2D(), this.model);
+      // 本地加载时二进制就在手上
+      this.view = this.binary;
       return;
     }
 
-    // 列表里只有 MD5，没有图片数据；地图要的是 base64 的 PGM，单独取一次。
-    // 取回来放 view 里，不动 model，免得把用户已经改的内容覆盖掉
+    // 列表里只有信息，没有图片；地图直接吃 PGM 二进制，单独取一次
     try {
-      let binary = await this.business.base64(this.data.Id);
-      this.view = Object.assign(new Costmap2D(), this.model, {
-        BinaryMD5: binary,
-      });
+      this.view = await this.business.binary(this.data.Id);
     } catch (e) {
       console.error('[costmap] 代价地图图片加载失败', e);
     }

@@ -9,7 +9,10 @@ import { PromiseValue } from '../../../../../../common/view-models/value.promise
 import { Costmap2DMapPoint } from '../../costmap.model';
 import { CostmapPathTool, CostmapPixelPoint } from '../../path.tool';
 import { PGMPixels } from '../../pgm.tool';
-import { CostmapMapAMapImageController } from './costmap-map-amap-image.controller';
+import {
+  Costmap2DImageBounds,
+  CostmapMapAMapImageController,
+} from './costmap-map-amap-image.controller';
 import { CostmapMapAMapPointController } from './costmap-map-amap-point.controller';
 
 @Injectable()
@@ -34,6 +37,10 @@ export class CostmapMapAMapController {
   private completed = false;
   /** 地图还没加载完时，先存下「该怎么摆视野」，等 complete 再执行 */
   private pending?: () => void;
+  /** complete 之前兜底试过一次的定位，complete 到了要再补一次 */
+  private early?: () => void;
+  /** 图片是在地图 complete 之前挂上的，complete 到了要重挂一次 */
+  private earlyImage = false;
 
   /** 当前加载的数据，重建内部点位、寻址时要用 */
   private data?: Costmap2D;
@@ -92,8 +99,10 @@ export class CostmapMapAMapController {
       return;
     }
     this.container = container;
-    MapHelper.amap
-      .get(container)
+    // 先等容器有尺寸再建地图：路由切换进来时容器可能先是 0×0，
+    // 按 0×0 建出来的地图后面 resize 也补不回图片图层
+    this.ready()
+      .then(() => MapHelper.amap.get(container))
       .then((map) => {
         map.setZoom(17);
         this.map.set(map);
@@ -104,9 +113,21 @@ export class CostmapMapAMapController {
         // 地图资源（瓦片）加载完之前调 setBounds 会被静默丢掉
         map.on('complete', () => {
           this.completed = true;
+          // 图层挂得太早（页面切换时地图还没 ready）会不渲染，这里重挂一次
+          if (this.earlyImage) {
+            this.earlyImage = false;
+            this.image.get().then((x) => x.refresh());
+          }
           let pending = this.pending;
           this.pending = undefined;
-          pending?.();
+          if (pending) {
+            pending();
+            return;
+          }
+          // 兜底定时器比 complete 先到：那次定位可能被丢掉，这里再补一次
+          let early = this.early;
+          this.early = undefined;
+          early?.();
         });
         map.on('click', (e: any) => {
           if (!e.lnglat) {
@@ -134,18 +155,57 @@ export class CostmapMapAMapController {
   }
 
   private deferred(from: () => void) {
+    // 新的定位请求作废之前「提前定位」的那次，避免 complete 时又跳回旧位置
+    this.early = undefined;
     if (this.completed) {
       from();
       return;
     }
     this.pending = from;
-    // complete 一直不来（瓦片被挡、离线）也不能永远不定位，兜一次底
+    // complete 一直不来（瓦片被挡、离线）也不能永远不定位，兜一次底；
+    // 这次可能被 AMap 丢掉，记下来等 complete 到了再补
     setTimeout(() => {
       if (this.pending === from) {
         this.pending = undefined;
+        this.early = from;
         from();
       }
     }, 1.5 * 1000);
+  }
+
+  /** 等容器出现在 DOM 且量出尺寸：路由切换进入页面时可能先是 0×0 */
+  private async ready() {
+    for (let i = 0; i < 60; i++) {
+      let container = this.container
+        ? document.getElementById(this.container)
+        : null;
+      if (
+        container &&
+        container.clientWidth > 0 &&
+        container.clientHeight > 0
+      ) {
+        return;
+      }
+      await new Promise<void>((resolve) => {
+        window.requestAnimationFrame(() => resolve());
+      });
+    }
+  }
+
+  /** 容器有尺寸了再定位：进入页面时地图可能先建成 0×0，这时 setBounds 没效果 */
+  private fit(map: AMap.Map, bounds: Costmap2DImageBounds, attempt = 0) {
+    let container = this.container
+      ? document.getElementById(this.container)
+      : null;
+    if (
+      container &&
+      (container.clientWidth === 0 || container.clientHeight === 0) &&
+      attempt < 60
+    ) {
+      window.requestAnimationFrame(() => this.fit(map, bounds, attempt + 1));
+      return;
+    }
+    map.setBounds(bounds, true, [60, 60, 60, 60]);
   }
 
   /**
@@ -154,6 +214,7 @@ export class CostmapMapAMapController {
    */
   async load(
     data?: Costmap2D,
+    binary?: ArrayBuffer,
     point?: Costmap2DMapPoint,
     overlays: Costmap2DMapPoint[] = [],
   ): Promise<Costmap2DMapPoint[]> {
@@ -167,7 +228,14 @@ export class CostmapMapAMapController {
     this.clear_polyline();
 
     try {
-      let bounds = image.load(data);
+      // 路由切换进来时容器可能还是 0×0，等它量出尺寸再挂图层、定视野
+      if (data && binary) {
+        await this.ready();
+      }
+      let bounds = image.load(data, binary);
+      if (bounds && !this.completed) {
+        this.earlyImage = true;
+      }
       this.pgm = image.pgm;
       points.load(this.points());
       let all = [...points.points];
@@ -175,9 +243,7 @@ export class CostmapMapAMapController {
         return all;
       }
 
-      let from = () => {
-        map.setBounds(bounds, true, [60, 60, 60, 60]);
-      };
+      let from = () => this.fit(map, bounds);
       this.claim(from);
       this.deferred(from);
       return all;

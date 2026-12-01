@@ -18,8 +18,10 @@ import { CostmapMapComponent } from './map/costmap-map.component';
 export class CostmapComponent {
   /** 地图容器的 DOM id，同一页面有多张地图时要区分 */
   @Input() container = 'ias-costmap';
-  /** 代价地图信息：图片数据在 BinaryMD5 里 */
+  /** 代价地图信息 */
   @Input() data?: Costmap2D;
+  /** PGM 原始二进制，地图直接用它出图，不做 base64 中转 */
+  @Input() binary?: ArrayBuffer;
   /** 取数阶段是否在加载 */
   @Input() loading = false;
   /** 起点：寻址从这里开始，同时在地图上标出来 */

@@ -37,8 +37,10 @@ export class SystemModuleCostmapManagerComponent {
   @Input() iswindow = false;
   @Input() operable = true;
 
-  /** 当前显示在地图上的代价地图（图片数据在 BinaryMD5 里） */
+  /** 当前显示在地图上的代价地图 */
   data?: Costmap2D;
+  /** 对应的 PGM 二进制，直接交给地图 */
+  binary?: ArrayBuffer;
   /** 取信息 + PGM 的阶段；渲染阶段由地图组件自己管 */
   loading = false;
 
@@ -85,7 +87,8 @@ export class SystemModuleCostmapManagerComponent {
         this.business
           .preview(item.Id)
           .then((x) => {
-            this.data = x;
+            this.data = x.data;
+            this.binary = x.binary;
           })
           .catch((e) => {
             console.error('[costmap] 代价地图加载失败', e);
@@ -93,6 +96,7 @@ export class SystemModuleCostmapManagerComponent {
           });
       } else {
         this.data = undefined;
+        this.binary = undefined;
         this.loading = false;
       }
     },

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HowellSelectComponent } from '../../../../../../../common/components/hw-select/select-control.component';
+import { Costmap2D } from '../../../../../../../common/data-core/models/arm/ros2/costmap-2d.model';
 import { InspectionTask } from '../../../../../../../common/data-core/models/arm/ros2/inspection-task.model';
 import { SystemTaskInspectionSource } from '../../business/system-task-inspection.source';
 
@@ -15,6 +16,8 @@ import { SystemTaskInspectionSource } from '../../business/system-task-inspectio
 })
 export class SystemTaskInspectionDetailsInfoComponent {
   @Input('data') data!: InspectionTask;
+  /** 可选的代价地图，任务归属哪张地图在这里改 */
+  @Input() costmaps: Costmap2D[] = [];
 
   constructor(public source: SystemTaskInspectionSource) {}
 }

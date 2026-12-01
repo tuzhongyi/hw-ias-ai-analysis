@@ -70,21 +70,8 @@ export class SystemModuleCostmapLocal {
     };
   }
 
-  /** ArrayBuffer → base64；分块拼接，避免几千万字符的长字符串相加 */
-  private convert(binary: ArrayBuffer): string {
-    let bytes = new Uint8Array(binary);
-    let chunks: string[] = [];
-    let size = 8192;
-    for (let i = 0; i < bytes.length; i += size) {
-      chunks.push(String.fromCharCode(...bytes.subarray(i, i + size)));
-    }
-    return window.btoa(chunks.join(''));
-  }
-
   /**
-   * 用 PGM 拼一份 Costmap2D：
-   * - BinaryMD5：PGM 二进制转成 base64，地图侧按它还原成图片
-   *   （保存到服务端前会清掉，真正的 MD5 由服务端按二进制算）
+   * 用 PGM 拼一份 Costmap2D（只有信息，图片二进制单独返回）：
    * - Width / Height：像素数 × Resolution
    * - OriginEnu：有 geo.json 就按它填（origin 的经纬度、海拔、odomToEnu 的偏航）
    * - Origin：geo.json 的 anchor.pgm 给的「ENU(0,0) 在第几行第几列」
@@ -100,7 +87,6 @@ export class SystemModuleCostmapLocal {
     data.Id = '';
     data.Name = geo?.name ?? source.name.replace(/\.pgm$/i, '');
     data.Enabled = true;
-    data.BinaryMD5 = this.convert(source.binary);
     data.Resolution = resolution;
 
     let anchor = geo?.anchor;

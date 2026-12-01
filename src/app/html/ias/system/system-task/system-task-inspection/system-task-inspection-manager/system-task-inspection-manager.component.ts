@@ -51,6 +51,9 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
   /** 选中任务后在地图上显示的途径点 */
   points: Costmap2DMapPoint[] = [];
 
+  /** 任务列表请求序号：只认最后一次，防止旧结果覆盖新结果 */
+  private taskRequest = 0;
+
   ngOnInit(): void {
     this.costmap.to.load();
   }
@@ -58,8 +61,10 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
   costmap = {
     /** 可选的代价地图 */
     datas: [] as Costmap2D[],
-    /** 取回来的代价地图（带 PGM 的 base64），交给地图 */
+    /** 取回来的代价地图信息，交给地图 */
     selected: undefined as Costmap2D | undefined,
+    /** PGM 二进制，和 selected 配套，地图直接用它出图 */
+    binary: undefined as ArrayBuffer | undefined,
     to: {
       load: () => {
         this.business.costmaps().then((x) => {
@@ -90,10 +95,14 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
           if (!this.task.table.args.costmapId) {
             return;
           }
+          // 连续切地图 / 反复查找时，只认最后一次请求的结果
+          let request = ++this.taskRequest;
           try {
-            this.task.table.datas = await this.business.tasks(
-              this.task.table.args,
-            );
+            let datas = await this.business.tasks(this.task.table.args);
+            if (request !== this.taskRequest) {
+              return;
+            }
+            this.task.table.datas = datas;
             this.task.table.selected = undefined;
             this.points = [];
           } catch (e) {
@@ -107,9 +116,10 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
           this.task.table.show = true;
           await this.task.table.to.load();
         },
-        /** 收起任务列表面板，地图保持不动 */
+        /** 收起任务列表面板：选中项一起清掉，地图保持不动 */
         close: () => {
           this.task.table.show = false;
+          this.task.table.on.select(undefined);
         },
       },
       on: {
@@ -130,6 +140,7 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
           }
           this.window.details.data = data;
           this.window.details.costmapId = this.task.table.args.costmapId;
+          this.window.details.binary = this.costmap.binary;
           this.window.details.show = true;
         },
         close: () => {
@@ -208,6 +219,7 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
 
   protected async load() {
     this.costmap.selected = undefined;
+    this.costmap.binary = undefined;
     this.task.details.to.close();
     this.task.table.datas = [];
     this.task.table.selected = undefined;
@@ -219,16 +231,17 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
     }
 
     this.loading = true;
+    // 任务列表和代价地图互不依赖，一起发请求，别等几十 MB 的 PGM 下完再查列表
+    let tasks = this.task.table.to.search();
     try {
-      this.costmap.selected = await this.business.preview(id);
+      let loaded = await this.business.preview(id);
+      this.costmap.selected = loaded.data;
+      this.costmap.binary = loaded.binary;
     } catch (e) {
       console.error('[inspection] 代价地图加载失败', e);
     } finally {
       this.loading = false;
     }
-    // 选中代价地图后列表默认显示，不用再点「查找」
-    if (this.costmap.selected) {
-      await this.task.table.to.search();
-    }
+    await tasks;
   }
 }

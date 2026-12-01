@@ -3,7 +3,10 @@ import { Costmap2D } from '../../../../../../common/data-core/models/arm/ros2/co
 import { InspectionTask } from '../../../../../../common/data-core/models/arm/ros2/inspection-task.model';
 import { GetInspectionTasksParams } from '../../../../../../common/data-core/requests/services/ros2/inspection-task/ros2-inspection-task.params';
 import { ArmRos2RequestService } from '../../../../../../common/data-core/requests/services/ros2/ros2.service';
-import { CostmapBusiness } from '../../../../share/costmap/costmap.business';
+import {
+  CostmapBusiness,
+  CostmapLoaded,
+} from '../../../../share/costmap/costmap.business';
 import { SystemTaskInspectionArgs } from './system-task-inspection.model';
 
 /** 街面巡查任务：代价地图列表 + 任务列表 */
@@ -19,8 +22,8 @@ export class SystemTaskInspectionBusiness {
     return this.costmap.costmaps();
   }
 
-  /** 取代价地图的信息 + PGM（base64），直接能交给地图组件 */
-  preview(id: string): Promise<Costmap2D> {
+  /** 取代价地图的信息 + PGM 二进制，直接能交给地图组件 */
+  preview(id: string): Promise<CostmapLoaded> {
     return this.costmap.preview(id);
   }
 

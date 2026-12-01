@@ -2,6 +2,7 @@
   <div class="system-task-inspection-manager-map">
     <ias-system-task-inspection-map
       [data]="costmap.selected"
+      [binary]="costmap.binary"
       [loading]="loading"
       [points]="points"
     ></ias-system-task-inspection-map>
@@ -107,7 +108,9 @@
     <ias-system-task-inspection-details-manager
       [task]="window.details.data"
       [costmap]="costmap.selected"
+      [binary]="window.details.binary"
       [costmapId]="window.details.costmapId"
+      [costmaps]="costmap.datas"
       (ok)="task.details.on.ok($event)"
       (cancel)="task.details.on.cancel()"
     ></ias-system-task-inspection-details-manager>

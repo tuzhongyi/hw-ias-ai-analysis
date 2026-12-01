@@ -9,24 +9,44 @@
           </div>
         </div>
         <div class="form-item">
-          <div class="form-item-text">坐标</div>
+          <div class="form-item-text">X 坐标</div>
           <div class="form-item-value">
             <input
               type="text"
               [readOnly]="true"
-              [value]="
-                (pose.Pose.X | number: '1.2-2') +
-                ', ' +
-                (pose.Pose.Y | number: '1.2-2')
-              "
+              [value]="pose.Pose.X | number: '1.2-2'"
             />
           </div>
         </div>
         <div class="form-item">
+          <div class="form-item-text">Y 坐标</div>
+          <div class="form-item-value">
+            <input
+              type="text"
+              [readOnly]="true"
+              [value]="pose.Pose.Y | number: '1.2-2'"
+            />
+          </div>
+        </div>
+        <div class="form-item">
+          <div class="form-item-text">Z 坐标</div>
+          <div class="form-item-value">
+            <input type="number" step="0.1" [(ngModel)]="pose.Pose.Z" />
+          </div>
+        </div>
+        <div class="form-item">
           <div class="form-item-text">偏航</div>
-          <div class="form-item-value unit">
-            <input type="number" step="0.1" [(ngModel)]="pose.Pose.Course" />
-            <i>°</i>
+          <div class="form-item-value input_button">
+            <input
+              type="number"
+              min="0"
+              max="360"
+              wheel-input-number
+              [(value)]="pose.Pose.Course"
+            />
+            <button class="button-border blue" (click)="on.course()">
+              <i class="mdi mdi-av-timer"></i>
+            </button>
           </div>
         </div>
       </div>
@@ -80,4 +100,13 @@
 
     <div class="empty" *ngIf="datas.length == 0">在地图上点击添加途径点</div>
   </div>
+
+  <ias-window
+    *ngIf="window.course.show"
+    [Model]="window.course"
+    [style]="window.course.style"
+    [title]="window.course.title"
+  >
+    <ias-angle-control [(value)]="angle"></ias-angle-control>
+  </ias-window>
 </div>

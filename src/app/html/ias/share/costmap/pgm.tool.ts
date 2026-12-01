@@ -13,7 +13,18 @@ export interface PGMPixels {
  * 方便用文本编辑器改过的文件也能加载。
  */
 export class PGMTool {
+  /**
+   * 解析结果缓存：页面地图和详情地图拿的是同一份 ArrayBuffer，
+   * 没必要把几千万像素再解析一遍。只留最近一份，避免攒下几十 MB 像素
+   */
+  private static cache?: { buffer: ArrayBuffer; pixels: PGMPixels };
+
   static parse(buffer: ArrayBuffer): PGMPixels {
+    let cached = this.cache;
+    if (cached && cached.buffer === buffer) {
+      return cached.pixels;
+    }
+
     let bytes = new Uint8Array(buffer);
     let index = 0;
 
@@ -121,6 +132,8 @@ export class PGMTool {
       throw new Error(`不支持的 PGM 格式：${magic}`);
     }
 
-    return { width, height, max, pixels };
+    let result = { width, height, max, pixels };
+    this.cache = { buffer, pixels: result };
+    return result;
   }
 }

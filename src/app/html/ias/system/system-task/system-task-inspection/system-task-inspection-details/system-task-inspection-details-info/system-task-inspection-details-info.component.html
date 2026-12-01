@@ -7,6 +7,18 @@
       </div>
     </div>
     <div class="form-item">
+      <div class="form-item-text">代价地图<span class="must">*</span></div>
+      <div class="form-item-value fill">
+        <hw-select [(selected)]="data.CostmapId" [nullable]="false">
+          <select [(ngModel)]="data.CostmapId">
+            <option *ngFor="let item of costmaps" [ngValue]="item.Id">
+              {{ item.Name }}
+            </option>
+          </select>
+        </hw-select>
+      </div>
+    </div>
+    <div class="form-item">
       <div class="form-item-text">任务类型</div>
       <div class="form-item-value fill">
         <hw-select [(selected)]="data.TaskType" [nullable]="false">

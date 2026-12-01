@@ -3,7 +3,8 @@
     <div class="system-task-inspection-details-manager-map panel">
       <ias-system-task-inspection-map
         container="system-task-inspection-details-map"
-        [data]="costmap"
+        [data]="view"
+        [binary]="viewbinary"
         [editable]="true"
         [routeable]="false"
         [points]="markers"
@@ -20,6 +21,7 @@
         <div class="panel-body">
           <ias-system-task-inspection-details-info
             [data]="model"
+            [costmaps]="costmaps"
           ></ias-system-task-inspection-details-info>
         </div>
       </div>

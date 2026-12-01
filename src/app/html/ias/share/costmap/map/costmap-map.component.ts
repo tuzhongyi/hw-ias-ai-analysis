@@ -26,8 +26,10 @@ export class CostmapMapComponent
 {
   /** 地图容器的 DOM id：列表页和详情页各有一张，不能重名 */
   @Input() container = 'costmap-map';
-  /** 代价地图信息：图片数据在 BinaryMD5 里 */
+  /** 代价地图信息 */
   @Input() data?: Costmap2D;
+  /** PGM 原始二进制，渲染图片直接用，不再转 base64 */
+  @Input() binary?: ArrayBuffer;
   /** 外部阶段（比如取 PGM 二进制）是否在加载 */
   @Input() loading = false;
   /** 起点：寻址从这里开始，同时在地图上标出来 */
@@ -77,10 +79,10 @@ export class CostmapMapComponent
       this.controller.routeable = this.routeable;
     }
 
-    if (changes['data']) {
+    if (changes['data'] || changes['binary']) {
       this.rendering = true;
       this.controller
-        .load(this.data, this.point, this.points)
+        .load(this.data, this.binary, this.point, this.points)
         .catch(() => undefined)
         .finally(() => {
           this.rendering = false;
