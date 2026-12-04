@@ -1,7 +1,7 @@
-import { CostmapGeoReference } from './system-module-costmap-local.model';
+import { CostmapGeoReference } from './system-module-costmap-local.geo.model';
 
-/** map_*.geo.json 的解析与校验，结构见 system-module-costmap-local.model */
-export class CostmapGeoTool {
+/** map_*.geo.json 的解析与校验，结构见 system-module-costmap-local.geo.model */
+export class SystemModuleCostmapLocalGeoParse {
   static parse(text: string): CostmapGeoReference {
     let value: unknown;
     try {
@@ -18,7 +18,10 @@ export class CostmapGeoTool {
       throw new Error('地理配准文件缺少 origin / odomToEnu');
     }
     if (geo.origin) {
-      if (!Number.isFinite(geo.origin.lat) || !Number.isFinite(geo.origin.lon)) {
+      if (
+        !Number.isFinite(geo.origin.lat) ||
+        !Number.isFinite(geo.origin.lon)
+      ) {
         throw new Error('地理配准文件的 origin 无效');
       }
     }

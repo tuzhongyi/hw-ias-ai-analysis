@@ -24,16 +24,25 @@
             *ngFor="let item of datas; let index = index"
             (click)="onselect(item)"
             [ngClass]="{ selected: item === selected }"
-            [title]="(item.Name || '') + '\n' + (item.Description || '')"
           >
             <td class="center">
               <div>{{ index + 1 }}</div>
             </td>
-            <td [title]="item.Name">
+            <td [title]="(item.Name || '') + '\n' + (item.Description || '')">
               <div>{{ item.Name }}</div>
             </td>
             <td class="center" *ngIf="operable">
               <div class="operation">
+                <div class="button"></div>
+                <button
+                  [title]="
+                    !!item.MobileDeviceIds?.length ? '控制' : '没有绑定设备'
+                  "
+                  [disabled]="!item.MobileDeviceIds?.length"
+                  (click)="oncontrol(item, $event)"
+                >
+                  <i class="mdi mdi-gamepad"></i>
+                </button>
                 <div
                   class="button"
                   title="编辑"

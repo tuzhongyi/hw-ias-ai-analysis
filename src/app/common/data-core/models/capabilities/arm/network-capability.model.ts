@@ -5,13 +5,10 @@ import { EnumNameValue } from '../enum-name-value.model';
 /**	NetworkCapability (网络能力)	*/
 export class NetworkCapability implements IModel {
   /**	Boolean	SSH是否支持	M	*/
-  @Type(() => EnumNameValue)
   SSH!: boolean;
   /**	Boolean	平台接入是否支持	M	*/
-  @Type(() => EnumNameValue)
   PlatformAccess!: boolean;
   /**	Boolean	平台部署是否支持	M	*/
-  @Type(() => EnumNameValue)
   Deployment!: boolean;
   /**	EnumValue[]	支持的平台协议版本号	O	*/
   @Type(() => EnumNameValue)

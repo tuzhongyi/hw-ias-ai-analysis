@@ -35,7 +35,7 @@
       <div class="form-item-value fill">
         <hw-select [(selected)]="data.MobileDeviceId" [nullable]="false">
           <select [(ngModel)]="data.MobileDeviceId">
-            <option *ngFor="let item of source.devices" [ngValue]="item.Id">
+            <option *ngFor="let item of devices" [ngValue]="item.Id">
               {{ item.Name }}
             </option>
           </select>

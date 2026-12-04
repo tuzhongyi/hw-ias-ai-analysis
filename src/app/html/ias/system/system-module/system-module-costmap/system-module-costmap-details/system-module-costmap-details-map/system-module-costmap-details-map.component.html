@@ -3,5 +3,11 @@
     container="system-module-costmap-details-map"
     [data]="data"
     [binary]="binary"
+    [points]="locate"
+    [draggable]="adjustable"
+    [viewport]="viewport"
+    [gray]="gray"
+    (pointdrag)="locateChange.emit($event)"
+    (pointdragmove)="locateMove.emit($event)"
   ></ias-costmap>
 </div>

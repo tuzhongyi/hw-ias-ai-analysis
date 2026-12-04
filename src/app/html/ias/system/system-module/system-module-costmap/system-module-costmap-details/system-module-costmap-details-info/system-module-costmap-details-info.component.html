@@ -105,34 +105,34 @@
         <div class="form-item">
           <div class="form-item-text" text-space-between>长度</div>
           <div class="form-item-value unit">
-            <input type="number" step="0.01" [(ngModel)]="model.height" />
-            <i>米</i>
+            <input type="number" step="1" [(ngModel)]="model.height" />
+            <i>像素</i>
           </div>
         </div>
         <div class="form-item">
           <div class="form-item-text" text-space-between>宽度</div>
           <div class="form-item-value unit">
-            <input type="number" step="0.01" [(ngModel)]="model.width" />
-            <i>米</i>
+            <input type="number" step="1" [(ngModel)]="model.width" />
+            <i>像素</i>
           </div>
         </div>
 
         <div class="form-item">
-          <div class="form-item-text" text-space-between>X坐标</div>
+          <div class="form-item-text" text-space-between>经度</div>
           <div class="form-item-value">
-            <input type="number" step="0.000001" [(ngModel)]="model.birthX" />
+            <input type="number" step="0.000001" [(ngModel)]="model.originX" />
           </div>
         </div>
         <div class="form-item">
-          <div class="form-item-text" text-space-between>Y坐标</div>
+          <div class="form-item-text" text-space-between>纬度</div>
           <div class="form-item-value">
-            <input type="number" step="0.000001" [(ngModel)]="model.birthY" />
+            <input type="number" step="0.000001" [(ngModel)]="model.originY" />
           </div>
         </div>
         <div class="form-item">
-          <div class="form-item-text" text-space-between>Z坐标</div>
+          <div class="form-item-text" text-space-between>海拔</div>
           <div class="form-item-value unit">
-            <input type="number" step="0.01" [(ngModel)]="model.birthZ" />
+            <input type="number" step="0.1" [(ngModel)]="model.originZ" />
             <i>米</i>
           </div>
         </div>
@@ -143,10 +143,11 @@
               type="number"
               min="0"
               max="360"
+              step="0.1"
               wheel-input-number
-              [(value)]="birthCourse"
+              [(value)]="originCourse"
             />
-            <button class="button-border blue" (click)="on.course('birth')">
+            <button class="button-border blue" (click)="on.course('origin')">
               <i class="mdi mdi-av-timer"></i>
             </button>
           </div>
@@ -176,25 +177,25 @@
     </div>
     <div class="panel-body">
       <div class="forms">
-        <div class="sub">原点（在图片中的像素）</div>
+        <div class="sub">原点（相对设备的偏移，米）</div>
         <div class="form-item">
           <div class="form-item-text" text-space-between>X坐标</div>
           <div class="form-item-value unit">
-            <input type="number" step="0.5" [(ngModel)]="model.originX" />
-            <i>像素</i>
+            <input type="number" step="1" [(ngModel)]="model.birthX" />
+            <i>米</i>
           </div>
         </div>
         <div class="form-item">
           <div class="form-item-text" text-space-between>Y坐标</div>
           <div class="form-item-value unit">
-            <input type="number" step="0.5" [(ngModel)]="model.originY" />
-            <i>像素</i>
+            <input type="number" step="1" [(ngModel)]="model.birthY" />
+            <i>米</i>
           </div>
         </div>
         <div class="form-item">
           <div class="form-item-text" text-space-between>Z坐标</div>
           <div class="form-item-value unit">
-            <input type="number" step="0.01" [(ngModel)]="model.originZ" />
+            <input type="number" step="0.01" [(ngModel)]="model.birthZ" />
             <i>米</i>
           </div>
         </div>
@@ -205,16 +206,17 @@
               type="number"
               min="0"
               max="360"
+              step="0.1"
               wheel-input-number
-              [(value)]="originCourse"
+              [(value)]="birthCourse"
             />
-            <button class="button-border blue" (click)="on.course('origin')">
+            <button class="button-border blue" (click)="on.course('birth')">
               <i class="mdi mdi-av-timer"></i>
             </button>
           </div>
         </div>
 
-        <div class="sub">ENU 原点（点位经纬度）</div>
+        <div class="sub">设备坐标（GPS）</div>
 
         <div class="form-item">
           <div class="form-item-text" text-space-between>经度</div>
@@ -250,6 +252,7 @@
               type="number"
               min="0"
               max="360"
+              step="0.1"
               wheel-input-number
               [(value)]="enuCourse"
             />

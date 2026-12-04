@@ -2,12 +2,14 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
+import { DateTimeControlComponent } from '../../../../../../common/components/date-time-control/date-time-control.component';
 import { HowellSelectComponent } from '../../../../../../common/components/hw-select/select-control.component';
 import { WindowConfirmComponent } from '../../../../../../common/components/window-confirm/window-confirm.component';
 import { Costmap2D } from '../../../../../../common/data-core/models/arm/ros2/costmap-2d.model';
+import { InspectionTaskExecution } from '../../../../../../common/data-core/models/arm/ros2/inspection-task-execution.model';
 import { InspectionTask } from '../../../../../../common/data-core/models/arm/ros2/inspection-task.model';
+import { GetInspectionTaskExecutionsParams } from '../../../../../../common/data-core/requests/services/ros2/inspection-task/ros2-inspection-task.params';
 import { GeoTool } from '../../../../../../common/tools/geo-tool/geo.tool';
-import { PathTool } from '../../../../../../common/tools/path-tool/path.tool';
 import { Costmap2DMapPoint } from '../../../../share/costmap/costmap.model';
 import { WindowComponent } from '../../../../share/window/component/window.component';
 import { SystemMainCardContainerComponent } from '../../../system-main/system-main-card/system-main-card-container/system-main-card-container.component';
@@ -15,6 +17,8 @@ import { SystemTaskInspectionBusiness } from '../business/system-task-inspection
 import { SystemTaskInspectionArgs } from '../business/system-task-inspection.model';
 import { SystemTaskInspectionSource } from '../business/system-task-inspection.source';
 import { SystemTaskInspectionDetailsManagerComponent } from '../system-task-inspection-details/system-task-inspection-details-manager/system-task-inspection-details-manager.component';
+import { SystemTaskInspectionExecutionDetailComponent } from '../system-task-inspection-execution/system-task-inspection-execution-detail/system-task-inspection-execution-detail.component';
+import { SystemTaskInspectionExecutionTableComponent } from '../system-task-inspection-execution/system-task-inspection-execution-table/system-task-inspection-execution-table.component';
 import { SystemTaskInspectionMapComponent } from '../system-task-inspection-map/system-task-inspection-map.component';
 import { SystemTaskInspectionTableComponent } from '../system-task-inspection-table/system-task-inspection-table.component';
 import { SystemTaskInspectionManagerWindow } from './system-task-inspection-manager.window';
@@ -26,8 +30,11 @@ import { SystemTaskInspectionManagerWindow } from './system-task-inspection-mana
     FormsModule,
     WindowComponent,
     WindowConfirmComponent,
+    DateTimeControlComponent,
     SystemTaskInspectionMapComponent,
     SystemTaskInspectionTableComponent,
+    SystemTaskInspectionExecutionTableComponent,
+    SystemTaskInspectionExecutionDetailComponent,
     SystemTaskInspectionDetailsManagerComponent,
     SystemMainCardContainerComponent,
     HowellSelectComponent,
@@ -128,6 +135,119 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
           this.task.table.selected = item;
           this.points = this.markers(item);
         },
+        /** 删除任务：先弹框确认 */
+        delete: {
+          confirm: (item: InspectionTask) => {
+            this.window.confirm.data = item;
+            this.window.confirm.show = true;
+          },
+          ok: async () => {
+            let item = this.window.confirm.data;
+            if (!item) {
+              return;
+            }
+            try {
+              await this.business.delete(item.Id);
+              this.window.confirm.show = false;
+              this.window.confirm.data = undefined;
+              // 删掉的是正在显示的那条，地图上的途径点一起清掉
+              if (this.task.table.selected?.Id === item.Id) {
+                this.task.table.on.select(undefined);
+              }
+              await this.task.table.to.load();
+              this.toastr.success('删除成功');
+            } catch (e) {
+              console.error('[inspection] 任务删除失败', e);
+              this.toastr.error('删除失败');
+            }
+          },
+          cancel: () => {
+            this.window.confirm.show = false;
+            this.window.confirm.data = undefined;
+          },
+        },
+      },
+    },
+
+    /** 执行情况：双击任务或点执行按钮进入，收起任务列表，换成执行记录 */
+    execution: {
+      task: undefined as InspectionTask | undefined,
+      datas: [] as InspectionTaskExecution[],
+      selected: undefined as InspectionTaskExecution | undefined,
+      show: false,
+      /** 查哪一天的执行记录 */
+      date: new Date(),
+      loading: false,
+      to: {
+        open: async (item: InspectionTask) => {
+          if (!this.costmap.selected) {
+            return;
+          }
+          this.task.execution.task = item;
+          this.task.execution.show = true;
+          this.task.execution.date = new Date();
+          this.task.execution.datas = [];
+          this.task.execution.selected = undefined;
+          // 隐藏任务列表，顺便清掉任务的选中和地图上的任务途径点
+          this.task.table.show = false;
+          this.task.table.on.select(undefined);
+          await this.task.execution.to.load();
+        },
+        load: async () => {
+          let task = this.task.execution.task;
+          if (!task) {
+            return;
+          }
+          let begin = new Date(this.task.execution.date);
+          begin.setHours(0, 0, 0, 0);
+          let end = new Date(this.task.execution.date);
+          end.setHours(23, 59, 59, 999);
+
+          let params = new GetInspectionTaskExecutionsParams();
+          params.TaskId = task.Id;
+          params.BeginTime = begin;
+          params.EndTime = end;
+
+          this.task.execution.loading = true;
+          try {
+            this.task.execution.datas = await this.business.executions(params);
+            this.task.execution.selected = undefined;
+          } catch (e) {
+            console.error('[inspection] 执行情况加载失败', e);
+          } finally {
+            this.task.execution.loading = false;
+          }
+        },
+        /** 返回任务列表 */
+        back: () => {
+          this.task.execution.to.close();
+          this.task.table.show = true;
+        },
+        close: () => {
+          this.task.execution.show = false;
+          this.task.execution.task = undefined;
+          this.task.execution.selected = undefined;
+          this.task.execution.on.detail.close();
+        },
+      },
+      on: {
+        /** 选中一条执行记录：弹窗回看录像 + 抵达情况 */
+        select: (item?: InspectionTaskExecution) => {
+          this.task.execution.selected = item;
+          if (item) {
+            this.task.execution.on.detail.open(item);
+          }
+        },
+        detail: {
+          open: (item: InspectionTaskExecution) => {
+            this.window.execution.data = item;
+            this.window.execution.show = true;
+          },
+          close: () => {
+            this.window.execution.show = false;
+            this.window.execution.data = undefined;
+          },
+        },
       },
     },
 
@@ -163,38 +283,6 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
         },
       },
     },
-
-    /** 删除任务：先弹框确认 */
-    delete: {
-      confirm: (item: InspectionTask) => {
-        this.window.confirm.data = item;
-        this.window.confirm.show = true;
-      },
-      ok: async () => {
-        let item = this.window.confirm.data;
-        if (!item) {
-          return;
-        }
-        try {
-          await this.business.delete(item.Id);
-          this.window.confirm.show = false;
-          this.window.confirm.data = undefined;
-          // 删掉的是正在显示的那条，地图上的途径点一起清掉
-          if (this.task.table.selected?.Id === item.Id) {
-            this.task.table.on.select(undefined);
-          }
-          await this.task.table.to.load();
-          this.toastr.success('删除成功');
-        } catch (e) {
-          console.error('[inspection] 任务删除失败', e);
-          this.toastr.error('删除失败');
-        }
-      },
-      cancel: () => {
-        this.window.confirm.show = false;
-        this.window.confirm.data = undefined;
-      },
-    },
   };
 
   /** 任务的途径点 → 地图上的点位（和详情页里用的是同一套换算） */
@@ -202,17 +290,17 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
     if (!item) {
       return [];
     }
-    let anchor = GeoTool.costmap.anchor(this.costmap.selected?.BirthPoint);
-    if (!anchor) {
-      return [];
-    }
     return (item.Poses ?? []).map((x, i) => {
       return {
         name: `${i + 1}`,
-        color: '#FF3300',
-        position: GeoTool.costmap.toGeo(anchor, x.Pose.X, x.Pose.Y),
+        color: '#1E90FF',
+        position: GeoTool.costmap.toGeo(
+          this.costmap.selected,
+          x.Pose.X,
+          x.Pose.Y,
+        ) ?? [0, 0],
         course: x.Pose.Course ?? 0,
-        icon: PathTool.image.map.marker.red,
+        waypoint: true,
       };
     });
   }
@@ -221,6 +309,7 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
     this.costmap.selected = undefined;
     this.costmap.binary = undefined;
     this.task.details.to.close();
+    this.task.execution.to.close();
     this.task.table.datas = [];
     this.task.table.selected = undefined;
     this.points = [];

@@ -12,7 +12,7 @@ export class Costmap2DEnuOrigin implements IModel {
   Longitude!: number;
   /**	Double	海拔，保留	O	*/
   Altitude?: number;
-  /**	Double	图的偏航，是map+X轴相对正东的逆时针角	O	*/
+  /**	Double	设备坐标的 GPS 航向，通常相对正北；与 BirthPoint.Course（相对地图 +X）描述同一点朝向	O	*/
   YawDeg?: number;
   /**	Double	X轴偏差值（保留）	O	*/
   Tx?: number;

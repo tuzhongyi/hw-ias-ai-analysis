@@ -96,5 +96,5 @@ class CourseWindow extends WindowViewModel {
     width: '400px',
     height: '400px',
   };
-  title = '请选择方向（0为正北）';
+  title = '请选择方向（0 为地图 +X）';
 }

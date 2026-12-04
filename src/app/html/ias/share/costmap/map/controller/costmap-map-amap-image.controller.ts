@@ -6,32 +6,31 @@ import { PGMPixels, PGMTool } from '../../pgm.tool';
 export type Costmap2DImageBounds = [number, number, number, number];
 
 /**
- * 已渲染好的图片：页面地图和详情地图拿到的是同一份 PGM，
- * 第二张地图直接复用第一次上色 / 旋转 / PNG 编码的结果
+ * 上色结果缓存：同一份 PGM + 黑白含义 + 灰度比例只画一次。
+ * 拖动 / 缩放 / 旋转都靠 canvas 变换，不再重新编码图片
  */
-const overlayCache = new WeakMap<
+const sourceCache = new WeakMap<
   ArrayBuffer,
-  Map<string, Costmap2DOverlay>
+  Map<string, HTMLCanvasElement>
 >();
 
-interface Costmap2DOverlay {
-  url: string;
-  bounds: Costmap2DImageBounds;
-}
-
 /**
- * 代价地图图片图层：把 PGM 转成可以直接贴到 AMap 上的图片，
- * 按 Costmap2D 里的分辨率、起始像素、旋转角、经纬度位姿摆好。
+ * 代价地图图片图层：用 CustomLayer 直接把 PGM 画到地图画布上。
+ * 图片只按「旋转角 + 宽高 + 原点」做仿射变换，所以拖动、旋转、缩放都可以实时。
  * 点位是另一层，见 CostmapMapAMapPointController。
  */
 export class CostmapMapAMapImageController {
   constructor(private map: AMap.Map) {}
 
-  private image?: AMap.ImageLayer;
-  /** 当前挂在地图上的图片，重挂时直接复用 */
-  private current?: Costmap2DOverlay;
-  /** 当前图层的图片地址，用来判断是不是同一张图，是就不用重建图层 */
-  private url?: string;
+  private layer?: AMap.CustomLayer;
+  private element?: HTMLCanvasElement;
+  private context?: CanvasRenderingContext2D;
+
+  /** 上色后的 PGM 画布（未旋转） */
+  private source?: HTMLCanvasElement;
+
+  /** 当前要绘制的代价地图 */
+  private data?: Costmap2D;
 
   /** 图片整体不透明度。太透看不清代价地图，太实又完全挡住底图 */
   private opacity = 0.8;
@@ -41,12 +40,12 @@ export class CostmapMapAMapImageController {
 
   /**
    * 加载代价地图图片，返回图片的经纬度范围。
-   * 图片二进制直接传进来（不再走 base64）。
    * 数据不全或画不出来时返回 undefined，调用方不要动视野
    */
   load(
     data?: Costmap2D,
     binary?: ArrayBuffer,
+    gray = 0,
   ): Costmap2DImageBounds | undefined {
     if (!data || !binary) {
       if (data && !binary) {
@@ -68,193 +67,213 @@ export class CostmapMapAMapImageController {
     let parse = performance.now() - start;
 
     start = performance.now();
-    let overlay = this.overlay(data, pgm, binary);
+    this.source = this.canvas(binary, pgm, data.Negate, gray);
+    this.data = data;
+    this.pgm = pgm;
+    if (!this.layer) {
+      this.create();
+    }
+    let bounds = this.bounds(data, pgm);
+    this.draw();
     let render = performance.now() - start;
     console.debug(
-      `[costmap] 解析 PGM ${parse.toFixed(0)}ms，生成图片 ${render.toFixed(
+      `[costmap] 解析 PGM ${parse.toFixed(0)}ms，绘制图片 ${render.toFixed(
         0,
       )}ms`,
     );
-    if (!overlay) {
-      this.clear();
-      return undefined;
-    }
-    this.pgm = pgm;
 
-    // 同一张图已经贴在地图上了（比如又选中同一条），图层不用重建，
-    // 省掉一次 PNG 解码和纹理上传
-    if (this.image && this.url === overlay.url) {
-      return overlay.bounds;
-    }
-    this.remove_image();
-    this.add(overlay);
-
-    return overlay.bounds;
+    return bounds;
   }
 
-  /** 重挂一次图层：地图没 ready 时挂上的图层可能不渲染 */
+  /** 地图 ready 后重画一次（图层挂得早时兜底） */
   refresh() {
-    let overlay = this.current;
-    if (!overlay) {
-      return;
-    }
-    this.remove_image();
-    this.add(overlay);
-  }
-
-  private add(overlay: Costmap2DOverlay) {
-    let image = new AMap.ImageLayer({
-      url: overlay.url,
-      bounds: overlay.bounds,
-      zooms: [3, 26],
-      zIndex: 10,
-    });
-    this.map.add(image);
-    this.image = image;
-    this.current = overlay;
-    this.url = overlay.url;
+    this.draw();
   }
 
   clear() {
-    this.remove_image();
-    this.current = undefined;
+    if (this.layer) {
+      this.map.remove(this.layer);
+      this.layer = undefined;
+    }
+    // AMap 移除 CustomLayer 后画布可能还留在容器里，手动摘掉
+    this.element?.remove();
+    this.element = undefined;
+    this.context = undefined;
+    this.source = undefined;
+    this.data = undefined;
     this.pgm = undefined;
   }
 
-  private remove_image() {
-    if (this.image) {
-      this.map.remove(this.image);
-      this.image = undefined;
-    }
-    this.url = undefined;
+  private create() {
+    let canvas = document.createElement('canvas');
+    canvas.style.pointerEvents = 'none';
+
+    let layer = new AMap.CustomLayer(canvas, {
+      zooms: [3, 26],
+      zIndex: 10,
+      render: () => this.draw(),
+    });
+    this.map.add(layer);
+    this.element = canvas;
+    this.context = canvas.getContext('2d') ?? undefined;
+    this.layer = layer;
   }
 
-  /**
-   * 把 PGM 转成可以直接贴到 AMap 上的图片图层。
-   * 图片的锚点、旋转、尺寸都摆在 BirthPoint 里（转换阶段算好），这里直接用：
-   * BirthPoint.X / Y = 图片原点（左上角像素）的经度 / 纬度，Course = 旋转角
-   */
-  private overlay(
+  /** 把上色后的图片按当前的位置 / 大小 / 旋转画到地图画布上 */
+  private draw() {
+    let canvas = this.element;
+    let context = this.context;
+    if (!canvas || !context) {
+      return;
+    }
+
+    // 和高德官方示例一致：画布尺寸就是地图容器的 CSS 尺寸，
+    // lngLatToContainer 给的也是容器像素，不再自己乘 dpr（乘了会整体偏移）
+    let mapsize = this.map.getSize();
+    let width = mapsize.getWidth();
+    let height = mapsize.getHeight();
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+
+    let data = this.data;
+    let source = this.source;
+    if (!data || !source || !source.width || !source.height) {
+      return;
+    }
+
+    let size = GeoTool.costmap.size(data);
+    if (!size) {
+      return;
+    }
+
+    // 图片左上角、右上角、左下角的地图坐标 → 经纬度 → 容器像素
+    let A = this.corner(data, 0, 0);
+    let B = this.corner(data, size.width, 0);
+    let C = this.corner(data, 0, size.height);
+    if (!A || !B || !C) {
+      return;
+    }
+
+    // 画布像素 → 容器像素的仿射变换
+    let e1x = (B.getX() - A.getX()) / source.width;
+    let e1y = (B.getY() - A.getY()) / source.width;
+    let e2x = (C.getX() - A.getX()) / source.height;
+    let e2y = (C.getY() - A.getY()) / source.height;
+
+    // 透明度已经在上色时写进像素，这里不再叠 globalAlpha
+    context.imageSmoothingEnabled = true;
+    context.setTransform(e1x, e1y, e2x, e2y, A.getX(), A.getY());
+    context.drawImage(source, 0, 0);
+    context.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  /** PGM 像素角点 → 地图容器像素 */
+  private corner(
+    data: Costmap2D,
+    col: number,
+    row: number,
+  ): AMap.Pixel | undefined {
+    let world = GeoTool.costmap.world(data, col, row);
+    if (!world) {
+      return undefined;
+    }
+    let position = GeoTool.costmap.toGeo(data, world.x, world.y);
+    if (!position) {
+      return undefined;
+    }
+    try {
+      return this.map.lngLatToContainer(new AMap.LngLat(position[0], position[1]));
+    } catch (e) {
+      return undefined;
+    }
+  }
+
+  /** 图片四角的经纬度包围盒，给 setBounds / fit 用 */
+  private bounds(
     data: Costmap2D,
     pgm: PGMPixels,
-    binary: ArrayBuffer,
-  ): Costmap2DOverlay | undefined {
-    let birth = data.BirthPoint;
-    if (!birth) {
-      console.warn('[costmap] 缺少 BirthPoint，无法把代价地图摆到地图上');
+  ): Costmap2DImageBounds | undefined {
+    let size = GeoTool.costmap.size(data);
+    if (!size) {
       return undefined;
     }
+    let width = size.width > 0 ? size.width : pgm.width;
+    let height = size.height > 0 ? size.height : pgm.height;
 
-    // 同一份二进制 + 同样的摆放参数：图片直接复用，不再画一遍
-    let signature = `${birth.X},${birth.Y},${birth.Course},${data.Negate},${data.Width},${data.Height},${data.Resolution}`;
-    let overlays = overlayCache.get(binary);
-    let cached = overlays?.get(signature);
-    if (cached) {
-      return cached;
-    }
-
-    let resolution = data.Resolution > 0 ? data.Resolution : 0.05;
-    let rad = ((birth.Course ?? 0) * Math.PI) / 180;
-    let cos = Math.cos(rad);
-    let sin = Math.sin(rad);
-
-    // 图的实际尺寸（米）；数据里没给才算一遍
-    let width =
-      data.Width && data.Width > 0 ? data.Width : pgm.width * resolution;
-    let height =
-      data.Height && data.Height > 0 ? data.Height : pgm.height * resolution;
-
-    // 1. 画布：按像素画，顺时针转 Course 后的包围盒（画布坐标 y 向下，正角即顺时针）
-    let pixels: [number, number][] = [
-      [0, 0],
-      [pgm.width, 0],
-      [0, pgm.height],
-      [pgm.width, pgm.height],
-    ];
-    let rotated = pixels.map(([x, y]) => {
-      return { u: x * cos - y * sin, v: x * sin + y * cos };
-    });
-    let minU = Math.min(...rotated.map((x) => x.u));
-    let maxU = Math.max(...rotated.map((x) => x.u));
-    let minV = Math.min(...rotated.map((x) => x.v));
-    let maxV = Math.max(...rotated.map((x) => x.v));
-
-    // 旋转后的包围盒（原图像素），按原图尺寸出图
-    let boundsWidth = Math.max(1, maxU - minU);
-    let boundsHeight = Math.max(1, maxV - minV);
-
-    let start = performance.now();
-    let source = this.grayscale(pgm, data.Negate);
-    let grayscale = performance.now() - start;
-
-    let canvas = document.createElement('canvas');
-    canvas.width = Math.ceil(boundsWidth);
-    canvas.height = Math.ceil(boundsHeight);
-    let context = canvas.getContext('2d');
-    if (!context) {
-      throw new Error('无法创建代价地图画布');
-    }
-    context.translate(-minU, -minV);
-    context.rotate(rad);
-    context.drawImage(source, 0, 0);
-    // 中间画布和旋转画布同时存在很吃内存，画完就放掉
-    source.width = 0;
-    source.height = 0;
-    let draw = performance.now() - start - grayscale;
-
-    start = performance.now();
-    let url = canvas.toDataURL('image/png');
-    let encode = performance.now() - start;
-
-    console.debug(
-      `[costmap] 画布 ${canvas.width}x${canvas.height}：上色 ${grayscale.toFixed(
-        0,
-      )}ms，旋转 ${draw.toFixed(0)}ms，编码 PNG ${encode.toFixed(0)}ms`,
-    );
-
-    // 2. 四个角的经纬度包围盒，锚点就是图片原点（BirthPoint 的经纬度 + Course）
-    let anchor = GeoTool.costmap.anchor(birth);
-    if (!anchor) {
-      return undefined;
-    }
     let corners: [number, number][] = [
       [0, 0],
       [width, 0],
-      [0, -height],
-      [width, -height],
+      [0, height],
+      [width, height],
     ];
-    let locations = corners.map(([x, y]) => {
-      return GeoTool.costmap.toGeo(anchor, x, y);
-    });
-
+    let locations: [number, number][] = [];
+    for (let [col, row] of corners) {
+      let world = GeoTool.costmap.world(data, col, row);
+      let position = world
+        ? GeoTool.costmap.toGeo(data, world.x, world.y)
+        : undefined;
+      if (!position) {
+        return undefined;
+      }
+      locations.push(position);
+    }
     let longitudes = locations.map((x) => x[0]);
     let latitudes = locations.map((x) => x[1]);
 
-    let result: Costmap2DOverlay = {
-      url: url,
-      bounds: [
-        Math.min(...longitudes),
-        Math.min(...latitudes),
-        Math.max(...longitudes),
-        Math.max(...latitudes),
-      ],
-    };
-    if (!overlays) {
-      overlays = new Map();
-      overlayCache.set(binary, overlays);
+    return [
+      Math.min(...longitudes),
+      Math.min(...latitudes),
+      Math.max(...longitudes),
+      Math.max(...latitudes),
+    ];
+  }
+
+  /** 上色画布：按「黑白含义 + 灰度比例」缓存 */
+  private canvas(
+    binary: ArrayBuffer,
+    pgm: PGMPixels,
+    negate: number,
+    gray: number,
+  ): HTMLCanvasElement {
+    let signature = `${negate},${gray}`;
+    let sources = sourceCache.get(binary);
+    let canvas = sources?.get(signature);
+    if (canvas) {
+      return canvas;
     }
-    overlays.set(signature, result);
-    return result;
+
+    canvas = this.grayscale(pgm, negate, gray);
+    if (!sources) {
+      sources = new Map();
+      sourceCache.set(binary, sources);
+    }
+    sources.set(signature, canvas);
+    if (sources.size > 4) {
+      let first = sources.keys().next().value;
+      if (first !== undefined) {
+        sources.delete(first);
+      }
+    }
+    return canvas;
   }
 
   /**
    * PGM → 画布，只画黑白：
    * - 障碍（0 那一档）：黑
    * - 空地（254 那一档）：白
-   * - 未知（205 那一档）：全透明，不挡底图
+   * - 未知（205 那一档）：默认全透明；灰度比例 > 0 时按灰度显示
    * Negate=1 时黑白含义反过来（白的才是障碍）
    */
-  private grayscale(pgm: PGMPixels, negate: number): HTMLCanvasElement {
+  private grayscale(
+    pgm: PGMPixels,
+    negate: number,
+    gray = 0,
+  ): HTMLCanvasElement {
     let canvas = document.createElement('canvas');
     canvas.width = pgm.width;
     canvas.height = pgm.height;
@@ -268,22 +287,26 @@ export class CostmapMapAMapImageController {
     for (let i = 0; i < pgm.pixels.length; i++) {
       let value = negate ? 255 - pgm.pixels[i] : pgm.pixels[i];
 
-      let gray = 0;
+      let level = 0;
       let a = 0;
       if (value < 128) {
         // 障碍
-        gray = 0;
+        level = 0;
         a = alpha;
       } else if (value > 245) {
         // 空地
-        gray = 255;
+        level = 255;
         a = alpha;
+      } else if (gray > 0) {
+        // 未知区域：按灰度显示，透明度由「灰度」滑块控制
+        level = value;
+        a = Math.round(alpha * Math.min(1, Math.max(0, gray)));
       }
 
       let offset = i * 4;
-      image.data[offset] = gray;
-      image.data[offset + 1] = gray;
-      image.data[offset + 2] = gray;
+      image.data[offset] = level;
+      image.data[offset + 1] = level;
+      image.data[offset + 2] = level;
       image.data[offset + 3] = a;
     }
     context.putImageData(image, 0, 0);

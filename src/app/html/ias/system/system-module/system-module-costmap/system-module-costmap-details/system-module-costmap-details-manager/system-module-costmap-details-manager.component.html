@@ -2,9 +2,34 @@
   <div class="system-module-costmap-details-manager-body">
     <div class="system-module-costmap-details-manager-map panel">
       <ias-system-module-costmap-details-map
-        [data]="model"
+        [data]="mapdata"
         [binary]="view"
+        [adjustable]="adjustable"
+        [locate]="locate"
+        [viewport]="viewport"
+        [gray]="gray"
+        (locateChange)="on.locatechanged($event)"
+        (locateMove)="on.locatedragging($event)"
       ></ias-system-module-costmap-details-map>
+
+      <!-- 图片灰度：未知区域（中间灰度）的显示比例，0 为全透明；只有可调整（无 geo.json）时才需要 -->
+      <div
+        class="system-module-costmap-details-manager-locate"
+        *ngIf="adjustable"
+      >
+        <label>
+          <span>灰度</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            [value]="gray * 100"
+            (change)="on.gray($event)"
+          />
+          <i>{{ gray * 100 | number: '1.0-0' }}%</i>
+        </label>
+      </div>
     </div>
     <div class="system-module-costmap-details-manager-info">
       <ias-system-module-costmap-details-info

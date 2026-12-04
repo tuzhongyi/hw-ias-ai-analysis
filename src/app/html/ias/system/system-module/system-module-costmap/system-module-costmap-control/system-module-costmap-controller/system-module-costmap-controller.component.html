@@ -1,0 +1,82 @@
+<div class="system-module-costmap-controller root-router">
+  <div class="group move">
+    <div class="pad">
+      <div
+        class="button forward"
+        [class.active]="pressed.forward"
+        [class.disabled]="disabled"
+        (pointerdown)="on.down('forward', $event)"
+        (pointerup)="on.up('forward', $event)"
+        (pointerleave)="on.up('forward', $event)"
+        (pointercancel)="on.up('forward', $event)"
+      >
+        <i class="mdi mdi-arrow-up-bold"></i>
+        <span class="key">W</span>
+      </div>
+      <div
+        class="button left"
+        [class.active]="pressed.left"
+        [class.disabled]="disabled"
+        (pointerdown)="on.down('left', $event)"
+        (pointerup)="on.up('left', $event)"
+        (pointerleave)="on.up('left', $event)"
+        (pointercancel)="on.up('left', $event)"
+      >
+        <i class="mdi mdi-arrow-left-bold"></i>
+        <span class="key">A</span>
+      </div>
+      <div
+        class="button backward"
+        [class.active]="pressed.backward"
+        [class.disabled]="disabled"
+        (pointerdown)="on.down('backward', $event)"
+        (pointerup)="on.up('backward', $event)"
+        (pointerleave)="on.up('backward', $event)"
+        (pointercancel)="on.up('backward', $event)"
+      >
+        <i class="mdi mdi-arrow-down-bold"></i>
+        <span class="key">S</span>
+      </div>
+      <div
+        class="button right"
+        [class.active]="pressed.right"
+        [class.disabled]="disabled"
+        (pointerdown)="on.down('right', $event)"
+        (pointerup)="on.up('right', $event)"
+        (pointerleave)="on.up('right', $event)"
+        (pointercancel)="on.up('right', $event)"
+      >
+        <i class="mdi mdi-arrow-right-bold"></i>
+        <span class="key">D</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="group turn">
+    <div
+      class="button turnleft"
+      [class.active]="pressed.turnleft"
+      [class.disabled]="disabled"
+      (pointerdown)="on.down('turnleft', $event)"
+      (pointerup)="on.up('turnleft', $event)"
+      (pointerleave)="on.up('turnleft', $event)"
+      (pointercancel)="on.up('turnleft', $event)"
+    >
+      <i class="mdi mdi-rotate-left"></i>
+      <span class="key">Q</span>
+    </div>
+    <div
+      class="button turnright"
+      [class.active]="pressed.turnright"
+      [class.disabled]="disabled"
+      (pointerdown)="on.down('turnright', $event)"
+      (pointerup)="on.up('turnright', $event)"
+      (pointerleave)="on.up('turnright', $event)"
+      (pointercancel)="on.up('turnright', $event)"
+    >
+      <i class="mdi mdi-rotate-right"></i>
+      <span class="key">E</span>
+    </div>
+  </div>
+</div>

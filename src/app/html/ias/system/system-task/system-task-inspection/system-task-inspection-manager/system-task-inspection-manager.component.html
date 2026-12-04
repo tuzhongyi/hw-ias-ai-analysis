@@ -83,11 +83,44 @@
       <ias-system-task-inspection-table
         [datas]="task.table.datas"
         [selected]="task.table.selected"
-        [types]="source.types"
         (selectedChange)="task.table.on.select($event)"
+        (execution)="task.execution.to.open($event)"
         (modify)="task.details.to.open($event)"
-        (delete)="task.delete.confirm($event)"
+        (delete)="task.table.on.delete.confirm($event)"
       ></ias-system-task-inspection-table>
+    </ias-system-main-card-container>
+  </div>
+
+  <div
+    class="system-task-inspection-manager-list"
+    [class.show]="task.execution.show"
+  >
+    <ias-system-main-card-container [title]="'执行记录'">
+      <div
+        ngProjectAs="system-main-card-container-operation"
+        class="system-main-card-container-operation"
+      >
+        <button title="返回任务列表" (click)="task.execution.to.back()">
+          <i class="mdi mdi-keyboard-return"></i>
+        </button>
+      </div>
+      <div class="system-task-inspection-manager-execution">
+        <div class="filter">
+          <date-time-control [(date)]="task.execution.date"></date-time-control>
+          <button
+            class="button-clip-gradient"
+            (click)="task.execution.to.load()"
+          >
+            查找
+          </button>
+        </div>
+        <ias-system-task-inspection-execution-table
+          [datas]="task.execution.datas"
+          [selected]="task.execution.selected"
+          [states]="source.states"
+          (selectedChange)="task.execution.on.select($event)"
+        ></ias-system-task-inspection-execution-table>
+      </div>
     </ias-system-main-card-container>
   </div>
 
@@ -95,9 +128,22 @@
     *ngIf="window.confirm.show"
     [model]="window.confirm"
     [content]="window.confirm.content"
-    (ok)="task.delete.ok()"
-    (cancel)="task.delete.cancel()"
+    (ok)="task.table.on.delete.ok()"
+    (cancel)="task.table.on.delete.cancel()"
   ></confirm-window>
+
+  <ias-window
+    *ngIf="window.execution.show"
+    [Model]="window.execution"
+    [style]="window.execution.style"
+    [title]="window.execution.title"
+  >
+    <ias-system-task-inspection-execution-detail
+      [data]="window.execution.data"
+      [costmap]="costmap.selected"
+      [binary]="costmap.binary"
+    ></ias-system-task-inspection-execution-detail>
+  </ias-window>
 
   <ias-window
     *ngIf="window.details.show"

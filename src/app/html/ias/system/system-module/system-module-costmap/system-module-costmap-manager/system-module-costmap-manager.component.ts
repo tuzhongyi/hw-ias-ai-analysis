@@ -8,11 +8,14 @@ import {
   UploadControlFile,
 } from '../../../../../../common/components/upload-control/upload-control.model';
 import { WindowConfirmComponent } from '../../../../../../common/components/window-confirm/window-confirm.component';
+import { MobileDevice } from '../../../../../../common/data-core/models/arm/mobile-device/mobile-device.model';
 import { Costmap2D } from '../../../../../../common/data-core/models/arm/ros2/costmap-2d.model';
 import { CostmapBusiness } from '../../../../share/costmap/costmap.business';
 import { CostmapComponent } from '../../../../share/costmap/costmap.component';
 import { WindowComponent } from '../../../../share/window/component/window.component';
 import { SystemModuleCostmapLocal } from '../business/local/system-module-costmap-local.business';
+import { SystemModuleCostmapControlBusiness } from '../system-module-costmap-control/business/system-module-costmap-control.business';
+import { SystemModuleCostmapControlManagerComponent } from '../system-module-costmap-control/system-module-costmap-control-manager/system-module-costmap-control-manager.component';
 import { SystemModuleCostmapDetailsManagerComponent } from '../system-module-costmap-details/system-module-costmap-details-manager/system-module-costmap-details-manager.component';
 import { SystemModuleCostmapTableComponent } from '../system-module-costmap-table/system-module-costmap-table.component';
 import { SystemModuleCostmapTableArgs } from '../system-module-costmap-table/system-module-costmap-table.model';
@@ -29,9 +32,11 @@ import { SystemModuleCostmapManagerWindow } from './system-module-costmap-manage
     SystemModuleCostmapTableComponent,
     CostmapComponent,
     SystemModuleCostmapDetailsManagerComponent,
+    SystemModuleCostmapControlManagerComponent,
   ],
   templateUrl: './system-module-costmap-manager.component.html',
   styleUrl: './system-module-costmap-manager.component.less',
+  providers: [SystemModuleCostmapControlBusiness],
 })
 export class SystemModuleCostmapManagerComponent {
   @Input() iswindow = false;
@@ -44,15 +49,45 @@ export class SystemModuleCostmapManagerComponent {
   /** 取信息 + PGM 的阶段；渲染阶段由地图组件自己管 */
   loading = false;
 
-  /** 本地文件：PGM + geo.json → Costmap2D */
-  local = new SystemModuleCostmapLocal();
+  /** 页面上那张地图的当前视野（由 ias-costmap 的 viewchange 输出更新） */
+  mapview?: { center: [number, number]; zoom: number };
 
   constructor(
     private business: CostmapBusiness,
+    private controlbusiness: SystemModuleCostmapControlBusiness,
     private toastr: ToastrService,
   ) {}
 
   window = new SystemModuleCostmapManagerWindow();
+
+  /** 远程控制窗：设备选择放在窗口标题栏右侧 */
+  control = {
+    devices: [] as MobileDevice[],
+    deviceid: undefined as string | undefined,
+    open: (item: Costmap2D) => {
+      this.window.control.data = item;
+      this.window.control.show = true;
+      this.control.load(item);
+    },
+    load: (item: Costmap2D) => {
+      this.control.devices = [];
+      this.control.deviceid = undefined;
+      this.controlbusiness.devices().then((x) => {
+        let ids = item.MobileDeviceIds ?? [];
+        this.control.devices = x.filter((d) => ids.includes(d.Id));
+        this.control.deviceid = this.control.devices[0]?.Id;
+      });
+    },
+    select: (id: string) => {
+      this.control.deviceid = id;
+    },
+    close: () => {
+      this.window.control.show = false;
+      this.window.control.data = undefined;
+      this.control.devices = [];
+      this.control.deviceid = undefined;
+    },
+  };
 
   onsearch() {
     this.table.load.emit(this.table.args);
@@ -103,11 +138,11 @@ export class SystemModuleCostmapManagerComponent {
   };
 
   /**
-   * 本地加载：PGM + geo.json 可以一起选，也可以只选其中一个（与上次的结果合并）。
+   * 本地加载：PGM + geo.json / map.yaml 可以一起选，也可以只选其中一个（与上次的结果合并）。
    * upload-control 是每个文件回调一次，所以先把这一批文件攒齐再一起交给 business
    */
   upload = {
-    accept: '.pgm,.json',
+    accept: '.pgm,.json,.yaml,.yml',
     type: FileReadType.ArrayBuffer,
     files: [] as File[],
     timer: undefined as number | undefined,
@@ -129,26 +164,53 @@ export class SystemModuleCostmapManagerComponent {
       return;
     }
 
-    let loaded = await this.local.load(files);
+    // 每次加载都用一个新实例，避免上一批选过的 geo.json / yaml 残留
+    let local = new SystemModuleCostmapLocal();
+    let loaded = await local.load(files, this.mapview?.center);
     if (!loaded) {
       return;
     }
-    this.edit.create(loaded.data, loaded.binary);
+    this.edit.create(loaded.data, loaded.binary, loaded.unlocated);
   }
 
   /** 详情页：本地加载出来的是「新建」，表格里点编辑的是「修改」 */
   edit = {
-    create: (data: Costmap2D, binary: ArrayBuffer) => {
+    create: (
+      data: Costmap2D,
+      binary: ArrayBuffer,
+      unlocated: boolean,
+    ) => {
+      // 不传 viewport：详情按图片自己的位置 fit（yaml 的图中心已经摆在管理页中心，
+      // 小图也不会因为沿用了管理页的缩放而离得太远）
+      this.window.details.viewport = undefined;
       this.window.details.creating = true;
       this.window.details.data = data;
       this.window.details.binary = binary;
+      this.window.details.adjustable = unlocated;
       this.window.details.show = true;
     },
     open: (item: Costmap2D) => {
-      this.window.details.creating = false;
-      this.window.details.data = item;
-      this.window.details.binary = undefined;
-      this.window.details.show = true;
+      // 编辑已有代价地图：按它自己的位置定位
+      let open = (data: Costmap2D) => {
+        this.window.details.viewport = undefined;
+        this.window.details.creating = false;
+        this.window.details.data = data;
+        this.window.details.binary = undefined;
+        this.window.details.adjustable = false;
+        this.window.details.show = true;
+      };
+      // 详情用管理页地图那份数据（按 id 取全量），保证设备位置和地图上一致
+      if (this.data?.Id === item.Id) {
+        open(this.data);
+        return;
+      }
+      this.business
+        .preview(item.Id)
+        .then((x) => open(x.data))
+        .catch((e) => {
+          console.error('[costmap] 代价地图加载失败', e);
+          open(item);
+        });
     },
     ok: (item: Costmap2D) => {
       let creating = this.window.details.creating;
@@ -187,10 +249,12 @@ export class SystemModuleCostmapManagerComponent {
         .then(() => {
           this.window.confirm.show = false;
           this.window.confirm.data = undefined;
-          // 删掉的是当前正在显示的那条，把地图一起清掉
+          // 删掉的是当前正在显示的那条，把地图上的图片一起清掉
           if (this.table.selected?.Id === item.Id) {
             this.table.selected = undefined;
             this.data = undefined;
+            this.binary = undefined;
+            this.loading = false;
           }
           this.table.load.emit(this.table.args);
           this.toastr.success('删除成功');

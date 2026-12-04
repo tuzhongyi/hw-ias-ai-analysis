@@ -9,6 +9,7 @@ import { HowellResponse } from '../../../../models/response';
 import { ArmRos2Url } from '../../../../urls/arm/ros2/ros2.url';
 import { HowellHttpClient } from '../../../howell-http.client';
 import { HowellResponseProcess } from '../../../service-process';
+import { ArmRos2CostmapControlRequestService } from './control/ros2-costmap-control.service';
 import { ArmRos2CostmapFilterRequestService } from './filter/ros2-costmap-filter.service';
 import { GetCostmapsParams } from './ros2-costmap.params';
 
@@ -19,7 +20,13 @@ export class ArmRos2CostmapRequestService {
   async get(id: string) {
     let url = ArmRos2Url.costmap.item(id);
     return this.http.get<HowellResponse<Costmap2D>>(url).then((x) => {
-      return HowellResponseProcess.item(x, Costmap2D);
+      let item = HowellResponseProcess.item(x, Costmap2D);
+      console.log('[costmap] 读取', {
+        Origin: item.Origin,
+        BirthPoint: item.BirthPoint,
+        OriginEnu: item.OriginEnu,
+      });
+      return item;
     });
   }
 
@@ -38,7 +45,13 @@ export class ArmRos2CostmapRequestService {
     let form = new FormData();
 
     let _data = ObjectTool.serialize(data, Costmap2D);
-    form.append('json', JSON.stringify(instanceToPlain(_data)));
+    let plain: Record<string, any> = instanceToPlain(_data);
+    console.log('[costmap] 提交', {
+      Origin: plain['Origin'],
+      BirthPoint: plain['BirthPoint'],
+      OriginEnu: plain['OriginEnu'],
+    });
+    form.append('json', JSON.stringify(plain));
 
     let blob = new Blob([map]);
     form.append('map', blob);
@@ -103,6 +116,15 @@ export class ArmRos2CostmapRequestService {
       return this.http.buffer(url);
     },
   };
+
+  /** 协议 2.5.3 直接控制（WebSocket） */
+  private _control?: ArmRos2CostmapControlRequestService;
+  public get control(): ArmRos2CostmapControlRequestService {
+    if (!this._control) {
+      this._control = new ArmRos2CostmapControlRequestService();
+    }
+    return this._control;
+  }
 
   private _filter?: ArmRos2CostmapFilterRequestService;
   public get filter(): ArmRos2CostmapFilterRequestService {

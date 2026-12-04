@@ -1,0 +1,73 @@
+<div class="system-task-inspection-execution-info root-router">
+  <ng-container *ngIf="data as info">
+    <div class="forms">
+      <div class="form-item">
+        <div class="form-item-text">任务名称</div>
+        <div class="form-item-value">
+          <input type="text" [readOnly]="true" [value]="info.TaskName" />
+        </div>
+      </div>
+      <div class="form-item">
+        <div class="form-item-text">执行设备</div>
+        <div class="form-item-value">
+          <input type="text" [readOnly]="true" [value]="device" />
+        </div>
+      </div>
+      <div class="form-item">
+        <div class="form-item-text">开始时间</div>
+        <div class="form-item-value">
+          <input
+            type="text"
+            [readOnly]="true"
+            [value]="info.BeginTime | date: Language.YearMonthDayHHmmss"
+          />
+        </div>
+      </div>
+      <div class="form-item">
+        <div class="form-item-text">结束时间</div>
+        <div class="form-item-value">
+          <input
+            type="text"
+            [readOnly]="true"
+            [value]="(info.EndTime | date: Language.YearMonthDayHHmmss) ?? '-'"
+          />
+        </div>
+      </div>
+      <div class="form-item">
+        <div class="form-item-text">任务状态</div>
+        <div class="form-item-value">
+          <input type="text" [readOnly]="true" [value]="state(info.TaskState)" />
+        </div>
+      </div>
+      <div class="form-item textarea">
+        <div class="form-item-text baseline">描述</div>
+        <div class="form-item-value">
+          <textarea [readOnly]="true">{{ info.Description }}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="poses">
+      <div class="poses-title">途径点抵达情况</div>
+      <div class="poses-body">
+        <div class="pose" *ngFor="let pose of info.Poses">
+          <div class="pose-index">{{ pose.Id }}</div>
+          <div class="pose-detail">
+            <div class="pose-head">
+              <span class="name">{{ pose.Name ?? '途径点' + pose.Id }}</span>
+              <span class="state">{{ posestate(pose.PoseState) }}</span>
+            </div>
+            <div class="pose-meta">
+              {{
+                (pose.ArrivedTime | date: Language.YearMonthDayHHmmss) ?? '未抵达'
+              }}
+            </div>
+          </div>
+        </div>
+        <div class="empty" *ngIf="!info.Poses?.length">暂无途径点记录</div>
+      </div>
+    </div>
+  </ng-container>
+
+  <div class="empty" *ngIf="!data">选择一条执行记录查看详情</div>
+</div>

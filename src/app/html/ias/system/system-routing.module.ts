@@ -19,6 +19,7 @@ import { SystemEventRoadLineManagerComponent } from './system-event/system-event
 import { SystemEventRoadObjectManagerComponent } from './system-event/system-event-road-object/system-event-road-object-manager/system-event-road-object-manager.component';
 import { SystemMainManagerComponent } from './system-main/system-main-manager/system-main-manager.component';
 import { SystemModuleFileManagerComponent } from './system-module/system-module-file/system-module-file-manager/system-module-file-manager.component';
+import { SystemModuleMobileDeviceManagerComponent } from './system-module/system-module-mobile-device/system-module-mobile-device-manager/system-module-mobile-device-manager.component';
 import { SystemModuleMobileDeviceRouteManagerComponent } from './system-module/system-module-mobile-device-route/system-module-mobile-device-route-manager/system-module-mobile-device-route-manager.component';
 
 import { SystemModuleCostmapManagerComponent } from './system-module/system-module-costmap/system-module-costmap-manager/system-module-costmap-manager.component';
@@ -182,6 +183,11 @@ const routes: Routes = [
             path: 'mobile-device-route',
             component: SystemModuleMobileDeviceRouteManagerComponent,
             data: { title: '巡检线路' },
+          },
+          {
+            path: 'mobile-device',
+            component: SystemModuleMobileDeviceManagerComponent,
+            data: { title: '模块设备管理' },
           },
           {
             path: 'patrol-section',

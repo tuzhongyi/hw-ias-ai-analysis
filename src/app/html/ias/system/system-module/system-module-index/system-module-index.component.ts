@@ -55,6 +55,9 @@ export class SystemModuleIndexComponent {
     mobiledevice: () => {
       this.router.navigateByUrl(SystemPath.module_route);
     },
+    mobile_device: () => {
+      this.router.navigateByUrl(SystemPath.module_mobile_device);
+    },
     patrolsection: () => {
       this.router.navigateByUrl(SystemPath.module_patrol_section);
     },

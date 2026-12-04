@@ -7,6 +7,6 @@ export class RoadSectionCapability implements IModel {
   /**	Boolean	是否支持工作表	M	*/
   ScheduleEnabled!: boolean;
   /**	EnumNameValue[]	路段类型	M	*/
-  @Type(() => EnumNameValue)
+  @Type(() => EnumNameValue<number>)
   RoadSectionTypes!: EnumNameValue<number>[];
 }

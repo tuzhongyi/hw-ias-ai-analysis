@@ -1,0 +1,131 @@
+.system-task-inspection-execution-info {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+
+  .forms {
+    flex-direction: column;
+    gap: 10px;
+    flex-shrink: 0;
+
+    .form-item {
+      height: 36px;
+
+      &-text {
+        width: 64px;
+        flex-shrink: 0;
+      }
+
+      &-value {
+        width: calc(100% - 64px - 15px);
+        min-width: 0;
+      }
+
+      &.textarea {
+        height: auto;
+      }
+    }
+  }
+
+  .poses {
+    flex-grow: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    &-title {
+      flex-shrink: 0;
+      color: #a9c7e8;
+      font-size: 14px;
+    }
+
+    &-body {
+      flex-grow: 1;
+      min-height: 0;
+      overflow-y: auto;
+      border: 1px solid #2d76ce;
+      box-sizing: border-box;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+
+      .pose {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        &-index {
+          width: 24px;
+          height: 24px;
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border: 1px solid #2d76ce;
+          color: #a9c7e8;
+          font-size: 12px;
+          box-sizing: border-box;
+        }
+
+        &-detail {
+          flex-grow: 1;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+
+        &-head {
+          display: flex;
+          justify-content: space-between;
+          gap: 8px;
+
+          .name {
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+          }
+
+          .state {
+            flex-shrink: 0;
+            color: #71acff;
+            font-size: 12px;
+          }
+        }
+
+        &-meta {
+          color: #6f8db3;
+          font-size: 12px;
+        }
+      }
+
+      .empty {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #6f8db3;
+        font-size: 13px;
+      }
+    }
+  }
+
+  > .empty {
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6f8db3;
+    font-size: 13px;
+  }
+}
+
+/* 与全局 :where(.root-router) 配套：组件样式到位后再显示，避免切页时先出排版 */
+:where(.root-router) {
+  display: block;
+}

@@ -5,13 +5,13 @@ import { EnumNameValue } from '../../enum-name-value.model';
 /**	CostmapCapability (代价地图能力)	*/
 export class CostmapCapability implements IModel {
   /**	EnumNameValue[]	代价地图模式	M	R */
-  @Type(() => EnumNameValue)
+  @Type(() => EnumNameValue<number>)
   CostmapModes!: EnumNameValue<number>[];
   /**	EnumNameValue[]	代价地图过滤层类型	M	R */
-  @Type(() => EnumNameValue)
+  @Type(() => EnumNameValue<number>)
   CostmapFilterTypes!: EnumNameValue<number>[];
   /**	EnumNameValue[]	导航策略	M	R */
-  @Type(() => EnumNameValue)
+  @Type(() => EnumNameValue<number>)
   NavStrategies!: EnumNameValue<number>[];
   /**	Int32	禁止区域占据像素值：默认：0	M	R */
   KeepoutOccupiedPixel!: number;

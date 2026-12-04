@@ -32,10 +32,36 @@ export class CostmapComponent {
   @Input() editable = false;
   /** 寻址开关：开着时点地图还会从起点画一条路径到点击位置 */
   @Input() routeable = false;
+  /** 是否允许拖动图钉（途径点） */
+  @Input() draggable = false;
+  /** 初始视野（中心点 + 缩放）：传了就不再按图片自适应 */
+  @Input() viewport?: { center: [number, number]; zoom: number };
+  /** 未知区域（中间灰度）的显示比例：0 = 全透明，1 = 按灰度显示 */
+  @Input() gray = 0;
   /** 地图被点击，参数是 [经度, 纬度] */
   @Output() mapclick = new EventEmitter<[number, number]>();
   /** 图钉被点击，参数是画它的那个点位 */
   @Output() pointclick = new EventEmitter<Costmap2DMapPoint>();
+  /** 图钉被拖动，参数是点位和新经纬度 */
+  @Output() pointdrag = new EventEmitter<{
+    point: Costmap2DMapPoint;
+    position: [number, number];
+  }>();
+  /** 拖动过程中，参数是点位和当前经纬度（实时调整用） */
+  @Output() pointdragmove = new EventEmitter<{
+    point: Costmap2DMapPoint;
+    position: [number, number];
+  }>();
+  /** 拖动途径点箭头，参数是点位和新朝向（度） */
+  @Output() pointrotate = new EventEmitter<{
+    point: Costmap2DMapPoint;
+    course: number;
+  }>();
   /** 一张图渲染完成（成功或失败都会发） */
   @Output() loaded = new EventEmitter<void>();
+  /** 地图视野变化（拖动 / 缩放后），参数是中心点和缩放 */
+  @Output() viewchange = new EventEmitter<{
+    center: [number, number];
+    zoom: number;
+  }>();
 }

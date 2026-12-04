@@ -3,11 +3,12 @@ import { Division } from '../../../../../../common/data-core/models/arm/division
 import { Costmap2D } from '../../../../../../common/data-core/models/arm/ros2/costmap-2d.model';
 import { AMapCityLocator } from '../../../../../../common/helper/map/amap.helper';
 import { MapHelper } from '../../../../../../common/helper/map/map.helper';
+import { GeoCostmapLocal } from '../../../../../../common/tools/geo-tool/geo-costmap.tool';
 import { GeoTool } from '../../../../../../common/tools/geo-tool/geo.tool';
 import { LastResortTool } from '../../../../../../common/tools/last-resort-tool/last-resort.tool';
 import { PromiseValue } from '../../../../../../common/view-models/value.promise';
 import { Costmap2DMapPoint } from '../../costmap.model';
-import { CostmapPathTool, CostmapPixelPoint } from '../../path.tool';
+import { CostmapPathTool } from '../../path.tool';
 import { PGMPixels } from '../../pgm.tool';
 import {
   Costmap2DImageBounds,
@@ -42,8 +43,18 @@ export class CostmapMapAMapController {
   /** 图片是在地图 complete 之前挂上的，complete 到了要重挂一次 */
   private earlyImage = false;
 
+  /**
+   * 外部指定的初始视野（中心点 + 缩放）。
+   * 有值时不再按图片 bounds 自适应，而是直接摆到这个视野 —— 详情页沿用管理页镜头用
+   */
+  view?: { center: [number, number]; zoom: number };
+  /** 指定视野是否已经摆过（只摆一次，后续调整不再动镜头） */
+  private positioned = false;
+
   /** 当前加载的数据，重建内部点位、寻址时要用 */
   private data?: Costmap2D;
+  /** 当前图片的二进制，摆放位置实时调整时复用 */
+  private binary?: ArrayBuffer;
   /** 当前图片的 PGM，判断点击是否落在空地上 */
   private pgm?: PGMPixels;
   /** 外部传进来的起点：寻址从这里开始 */
@@ -89,10 +100,39 @@ export class CostmapMapAMapController {
     }
   }
 
+  /** 是否允许拖动图钉（只对途径点这类自带图标的点位生效） */
+  private _draggable = false;
+  get draggable() {
+    return this._draggable;
+  }
+  set draggable(value: boolean) {
+    if (this._draggable === value) {
+      return;
+    }
+    this._draggable = value;
+    if (this.point.existed) {
+      this.point.get().then((x) => (x.draggable = value));
+    }
+  }
+
   /** 地图点击回调，由组件注入，参数是 [经度, 纬度] */
   click?: (position: [number, number]) => void;
   /** 图钉被点击的回调，由组件注入 */
   pointclick?: (point: Costmap2DMapPoint) => void;
+  /** 图钉被拖动，回传点位和新经纬度 */
+  pointdrag?: (point: Costmap2DMapPoint, position: [number, number]) => void;
+  /** 拖动过程中，回传点位和当前经纬度（实时调整用） */
+  pointdragmove?: (point: Costmap2DMapPoint, position: [number, number]) => void;
+  /** 拖动途径点箭头，回传点位和新朝向（度） */
+  pointrotate?: (point: Costmap2DMapPoint, course: number) => void;
+  /** 视野变化（拖动 / 缩放地图后），回传中心点和缩放 */
+  viewchange?: (view: {
+    center: [number, number];
+    zoom: number;
+  }) => void;
+
+  /** 未知区域（中间灰度）的显示比例：0 = 全透明，1 = 按灰度显示 */
+  gray = 0;
 
   init(container: string) {
     if (this.container) {
@@ -109,6 +149,12 @@ export class CostmapMapAMapController {
         this.image.set(new CostmapMapAMapImageController(map));
         let point = new CostmapMapAMapPointController(map);
         point.click = (x) => this.pointclick?.(x);
+        point.draggable = this._draggable;
+        point.dragend = (x, position) => this.pointdrag?.(x, position);
+        point.dragmove = (x, position) => this.pointdragmove?.(x, position);
+        point.rotate = (x, course) => this.pointrotate?.(x, course);
+        // 和点击加点用同一套判断：只能落在 PGM 空地上（Negate 时黑白含义反转）
+        point.free = (position) => this.free(position);
         this.point.set(point);
         // 地图资源（瓦片）加载完之前调 setBounds 会被静默丢掉
         map.on('complete', () => {
@@ -129,6 +175,21 @@ export class CostmapMapAMapController {
           this.early = undefined;
           early?.();
         });
+        // 拖动 / 缩放地图后把当前视野给外面（打开详情时沿用镜头用）
+        let view = () => {
+          let center = map.getCenter();
+          if (!center) {
+            return;
+          }
+          this.viewchange?.({
+            center: [center.getLng(), center.getLat()],
+            zoom: map.getZoom(),
+          });
+        };
+        map.on('moveend', view);
+        map.on('zoomend', view);
+        // 先把初始视野发一次，打开详情时才有「管理页镜头」可用
+        view();
         map.on('click', (e: any) => {
           if (!e.lnglat) {
             return;
@@ -223,6 +284,7 @@ export class CostmapMapAMapController {
     let points = await this.point.get();
 
     this.data = data;
+    this.binary = binary;
     this.overlay = point;
     this.overlays = overlays;
     this.clear_polyline();
@@ -232,7 +294,7 @@ export class CostmapMapAMapController {
       if (data && binary) {
         await this.ready();
       }
-      let bounds = image.load(data, binary);
+      let bounds = image.load(data, binary, this.gray);
       if (bounds && !this.completed) {
         this.earlyImage = true;
       }
@@ -243,7 +305,17 @@ export class CostmapMapAMapController {
         return all;
       }
 
-      let from = () => this.fit(map, bounds);
+      let from = () => {
+        if (this.view) {
+          // 指定的视野只摆一次：之后拖动/缩放图片都不再动镜头
+          if (!this.positioned) {
+            this.positioned = true;
+            map.setZoomAndCenter(this.view.zoom, this.view.center);
+          }
+          return;
+        }
+        this.fit(map, bounds);
+      };
       this.claim(from);
       this.deferred(from);
       return all;
@@ -251,6 +323,24 @@ export class CostmapMapAMapController {
       console.error('[costmap] 代价地图加载失败', e);
       return [];
     }
+  }
+
+  /**
+   * 只更新图片的摆放（位置 / 大小 / 旋转），不重建点位、不动视野。
+   * 详情里拖动圆点手柄实时调整时用
+   */
+  async place(data?: Costmap2D) {
+    this.data = data;
+    if (!this.binary) {
+      return;
+    }
+    let image = await this.image.get();
+    image.load(data, this.binary, this.gray);
+    this.pgm = image.pgm;
+
+    // 图片动了，设备点位 / 叠加点位也跟着同步坐标（不重建，避免打断正在拖的点）
+    let points = await this.point.get();
+    points.sync(this.points());
   }
 
   /**
@@ -296,13 +386,18 @@ export class CostmapMapAMapController {
   /** 点击位置是否落在 PGM 的空地上；没有图片时不拦 */
   private free(position: [number, number]): boolean {
     let data = this.data;
-    let anchor = GeoTool.costmap.anchor(data?.BirthPoint);
     let pgm = this.pgm;
-    if (!data || !anchor || !pgm) {
+    if (!data || !pgm) {
       return true;
     }
-    let resolution = data.Resolution > 0 ? data.Resolution : 0.05;
-    let pixel = this.pixel(anchor, position, resolution);
+    let world = GeoTool.costmap.toLocal(data, position);
+    if (!world) {
+      return true;
+    }
+    let pixel = GeoTool.costmap.pixel(data, world.x, world.y);
+    if (!pixel) {
+      return true;
+    }
     return CostmapPathTool.free(
       pgm,
       Math.round(pixel.col),
@@ -320,62 +415,77 @@ export class CostmapMapAMapController {
     ];
   }
 
-  /** 代价地图原点（也是寻址默认起点）的经纬度 */
+  /** 设备点位（OriginEnu，也是寻址默认起点）的经纬度 */
   private origin(): [number, number] | undefined {
-    let originEnu = this.data?.OriginEnu;
-    if (!originEnu) {
+    let anchor = GeoTool.costmap.anchor(this.data);
+    if (!anchor) {
       return undefined;
     }
-    return [originEnu.Longitude, originEnu.Latitude];
+    return [anchor.longitude, anchor.latitude];
   }
 
-  /** 图上只留 ENU(0,0) 一个对照点，位置就是 OriginEnu 的经纬度 */
+  /** 图上只留锚点一个对照点：位置是 OriginEnu，箭头指向地图 +X */
   private markers(): Costmap2DMapPoint[] {
-    let originEnu = this.data?.OriginEnu;
-    if (!originEnu) {
+    let anchor = GeoTool.costmap.anchor(this.data);
+    if (!anchor) {
       return [];
     }
     return [
       {
-        name: '0,0',
+        name: '',
         color: '#FF3300',
-        position: [originEnu.Longitude, originEnu.Latitude],
-        course: this.data?.Origin?.Course,
+        position: [anchor.longitude, anchor.latitude],
+        course: anchor.course,
       },
     ];
   }
 
   /**
    * 在 PGM 上从起点找一条到点击位置的路径并画出来。
-   * 起点默认是代价地图原点（OriginEnu），外部传了 point 就用 point
+   * 起点默认是设备点位（OriginEnu），外部传了 point 就用 point
    */
   private async route(position: [number, number]) {
     let data = this.data;
-    let anchor = GeoTool.costmap.anchor(data?.BirthPoint);
     let image = await this.image.get();
     let pgm = image.pgm;
     let start = this.overlay?.position ?? this.origin();
-    if (!start || !data || !anchor || !pgm) {
+    if (!start || !data || !pgm) {
       return;
     }
 
-    let resolution = data.Resolution > 0 ? data.Resolution : 0.05;
-    let from = this.pixel(anchor, start, resolution);
-    let to = this.pixel(anchor, position, resolution);
-    let path = CostmapPathTool.find(pgm, from, to, data.Negate);
+    let from = this.worldposition(data, start);
+    let to = this.worldposition(data, position);
+    if (!from || !to) {
+      return;
+    }
+    let startpixel = GeoTool.costmap.pixel(data, from.x, from.y);
+    let endpixel = GeoTool.costmap.pixel(data, to.x, to.y);
+    if (!startpixel || !endpixel) {
+      return;
+    }
+    let path = CostmapPathTool.find(
+      pgm,
+      startpixel,
+      endpixel,
+      data.Negate,
+    );
     if (!path) {
       console.warn('[costmap] 没有找到可行路径');
       return;
     }
 
-    let locations = path.map((x) => {
+    let locations: [number, number][] = [];
+    for (let x of path) {
       // 像素 → 世界坐标（米）→ 经纬度
-      return GeoTool.costmap.toGeo(
-        anchor,
-        x.col * resolution,
-        -x.row * resolution,
-      );
-    });
+      let world = GeoTool.costmap.world(data, x.col, x.row);
+      let location = world
+        ? GeoTool.costmap.toGeo(data, world.x, world.y)
+        : undefined;
+      if (!location) {
+        return;
+      }
+      locations.push(location);
+    }
 
     // 算的过程中详情面板可能已经关了，关掉就不画了
     if (!this.routeable) {
@@ -397,14 +507,12 @@ export class CostmapMapAMapController {
     this.polyline = polyline;
   }
 
-  /** 经纬度 → PGM 像素 */
-  private pixel(
-    anchor: { longitude: number; latitude: number; course: number },
+  /** 经纬度 → 地图世界坐标 */
+  private worldposition(
+    data: Costmap2D,
     position: [number, number],
-    resolution: number,
-  ): CostmapPixelPoint {
-    let local = GeoTool.costmap.toLocal(anchor, position);
-    return { col: local.x / resolution, row: -local.y / resolution };
+  ): GeoCostmapLocal | undefined {
+    return GeoTool.costmap.toLocal(data, position);
   }
 
   private clear_polyline() {

@@ -1,8 +1,6 @@
 import { Injectable } from '@angular/core';
-import { Costmap2DPoint } from '../../../../common/data-core/models/arm/ros2/costmap-2d-point.model';
 import { Costmap2D } from '../../../../common/data-core/models/arm/ros2/costmap-2d.model';
 import { ArmRos2RequestService } from '../../../../common/data-core/requests/services/ros2/ros2.service';
-import { GeoTool } from '../../../../common/tools/geo-tool/geo.tool';
 import { ObjectTool } from '../../../../common/tools/object-tool/object.tool';
 
 /** 从服务端加载回来的代价地图：信息 + PGM 二进制 */
@@ -70,17 +68,11 @@ export class CostmapBusiness {
   }
 
   /**
-   * 服务端 → 内存：BirthPoint 的经纬度从 WGS84 转成 GCJ02。
-   * 会换掉 BirthPoint 的引用，不会改到调用方手里那份数据
+   * 服务端 → 内存：GPS 与坐标系的转换由 OriginEnu 上的 @Transform 完成，
+   * BirthPoint 现在是地图米制坐标，不再需要额外处理。
+   * 方法保留是为了调用方保持不变
    */
   localize(data: Costmap2D): Costmap2D {
-    if (data.BirthPoint) {
-      let birth = Object.assign(new Costmap2DPoint(), data.BirthPoint);
-      let point = this.to.geo.gcj02(birth.X, birth.Y);
-      birth.X = point[0];
-      birth.Y = point[1];
-      data.BirthPoint = birth;
-    }
     return data;
   }
 
@@ -122,41 +114,13 @@ export class CostmapBusiness {
   private to = {
     /**
      * 提交给服务端的副本：
-     * - BinaryMD5 在协议里是二进制数据的 MD5，页面不再拿它存图片，清掉由服务端按二进制算
-     * - BirthPoint 的经纬度在内存里是 GCJ02，提交前转回 WGS84
+     * BinaryMD5 在协议里是二进制数据的 MD5，页面不再拿它存图片，清掉由服务端按二进制算。
+     * GPS 坐标的 GCJ02 → WGS84 由 OriginEnu 上的 @Transform 完成
      */
     payload: (data: Costmap2D): Costmap2D => {
       let payload = ObjectTool.serialize(data, Costmap2D);
       payload.BinaryMD5 = undefined;
-      // serialize 只复制顶层字段，BirthPoint 还是同一个对象，改之前先复制一份
-      if (payload.BirthPoint) {
-        let birth = Object.assign(new Costmap2DPoint(), payload.BirthPoint);
-        let point = this.to.geo.wgs84(birth.X, birth.Y);
-        birth.X = point[0];
-        birth.Y = point[1];
-        payload.BirthPoint = birth;
-      }
       return payload;
-    },
-    geo: {
-      /** GCJ02 → WGS84（内存 → 服务端） */
-      wgs84: (longitude: number, latitude: number): [number, number] => {
-        let x = longitude - GeoTool.point.offset.longitude;
-        let y = latitude - GeoTool.point.offset.latitude;
-        return GeoTool.point.convert.gcj02.to.wgs84(x, y);
-      },
-
-      /** WGS84 → GCJ02（服务端 → 内存），与 Costmap2DEnuOrigin 的 @Transform 一致 */
-      gcj02: (longitude: number, latitude: number): [number, number] => {
-        let position = GeoTool.point.convert.wgs84.to.gcj02(
-          longitude,
-          latitude,
-        );
-        return [
-          position[0] + GeoTool.point.offset.longitude,
-          position[1] + GeoTool.point.offset.latitude,
-        ];
-      },
     },
   };
 }

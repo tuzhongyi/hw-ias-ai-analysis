@@ -1,1 +1,49 @@
-<p>system-task-inspection-execution-table works!</p>
+<div class="system-task-inspection-execution-table root-router">
+  <div class="system-task-inspection-execution-table-body table-split">
+    <div class="table-split-head">
+      <table border="0" cellpadding="0" cellspacing="0">
+        <colgroup>
+          <col [ngStyle]="{ width: width }" *ngFor="let width of widths" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="center">序号</th>
+            <th>开始时间</th>
+            <th>结束时间</th>
+            <th class="center">状态</th>
+          </tr>
+        </thead>
+      </table>
+    </div>
+    <div class="table-split-body">
+      <table border="0" cellpadding="0" cellspacing="0">
+        <colgroup>
+          <col [ngStyle]="{ width: width }" *ngFor="let width of widths" />
+        </colgroup>
+        <tbody>
+          <tr
+            *ngFor="let item of datas; let index = index"
+            (click)="onselect(item)"
+            [ngClass]="{ selected: item === selected }"
+            [title]="(item.TaskName || '') + '\n' + (item.Description || '')"
+          >
+            <td class="center">
+              <div>{{ index + 1 }}</div>
+            </td>
+            <td [title]="item.BeginTime | date: Language.YearMonthDayHHmmss">
+              <div>{{ item.BeginTime | date: Language.YearMonthDayHHmmss }}</div>
+            </td>
+            <td [title]="item.EndTime | date: Language.YearMonthDayHHmmss">
+              <div>
+                {{ (item.EndTime | date: Language.YearMonthDayHHmmss) ?? '-' }}
+              </div>
+            </td>
+            <td class="center" [title]="statetext(item)">
+              <div>{{ statetext(item) }}</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

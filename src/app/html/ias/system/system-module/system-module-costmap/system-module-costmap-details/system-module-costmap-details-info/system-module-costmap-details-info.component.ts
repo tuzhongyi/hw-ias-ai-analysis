@@ -1,5 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  DoCheck,
+  Input,
+  OnChanges,
+  SimpleChanges,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AngleControlComponent } from '../../../../../../../common/components/angle-control/angle-control.component';
 import { HowellSelectComponent } from '../../../../../../../common/components/hw-select/select-control.component';
@@ -32,7 +38,9 @@ import { SystemModuleCostmapDetailsInfoModel } from './system-module-costmap-det
   styleUrl: './system-module-costmap-details-info.component.less',
   providers: [SystemModuleCostmapSource],
 })
-export class SystemModuleCostmapDetailsInfoComponent implements OnChanges {
+export class SystemModuleCostmapDetailsInfoComponent
+  implements OnChanges, DoCheck
+{
   @Input('data') data = new Costmap2D();
 
   model: SystemModuleCostmapDetailsInfoModel;
@@ -51,6 +59,34 @@ export class SystemModuleCostmapDetailsInfoComponent implements OnChanges {
         this.data,
         this.source,
       );
+      this.validated = false;
+    }
+  }
+
+  /** 枚举异步回来之后做一次默认值校正 */
+  private validated = false;
+
+  ngDoCheck(): void {
+    if (this.validated) {
+      return;
+    }
+    let strategies = this.source.strategies;
+    let modes = this.source.modes;
+    if (strategies.length == 0 && modes.length == 0) {
+      return;
+    }
+    this.validated = true;
+
+    // 枚举是异步取回来的：当前值不在选项里（旧数据 / 本地文件默认值）时，
+    // 下拉框没有可显示的文字，回落到第一个选项
+    if (
+      strategies.length &&
+      !strategies.some((x) => x.Value === this.data.NavStrategy)
+    ) {
+      this.data.NavStrategy = strategies[0].Value;
+    }
+    if (modes.length && !modes.some((x) => x.Value === this.data.Mode)) {
+      this.data.Mode = modes[0].Value;
     }
   }
 
@@ -117,6 +153,12 @@ export class SystemModuleCostmapDetailsInfoComponent implements OnChanges {
   on = {
     course: (target: 'birth' | 'origin' | 'enu') => {
       this.coursetarget = target;
+      // Origin 的偏航是图上方向、ENU 的是设备航向，都以正北为 0；
+      // BirthPoint 的偏航暂时还是相对地图 +X
+      this.window.course.title =
+        target === 'birth'
+          ? '请选择方向（0 为地图 +X）'
+          : '请选择方向（0 为正北）';
       this.window.course.show = true;
     },
   };
@@ -127,5 +169,5 @@ class CourseWindow extends WindowViewModel {
     width: '400px',
     height: '400px',
   };
-  title = '请选择方向（0为正北）';
+  title = '请选择方向（0 为地图 +X）';
 }

@@ -34,6 +34,7 @@ export class SystemModuleCostmapTableComponent
   @Output() error = new EventEmitter<Error>();
   @Output() modify = new EventEmitter<Costmap2D>();
   @Output() delete = new EventEmitter<Costmap2D>();
+  @Output() control = new EventEmitter<Costmap2D>();
 
   datas: Costmap2D[] = [];
 
@@ -97,5 +98,14 @@ export class SystemModuleCostmapTableComponent
   ondelete(item: Costmap2D, e: Event) {
     e.stopPropagation();
     this.delete.emit(item);
+  }
+
+  oncontrol(item: Costmap2D, e: Event) {
+    e.stopPropagation();
+    // 没有绑定设备时不能下发控制
+    if (!item.MobileDeviceIds?.length) {
+      return;
+    }
+    this.control.emit(item);
   }
 }

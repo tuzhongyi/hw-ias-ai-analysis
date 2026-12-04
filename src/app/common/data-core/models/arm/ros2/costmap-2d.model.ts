@@ -16,18 +16,18 @@ export class Costmap2D implements IIdNameModel {
   BinaryMD5?: string;
   /**	Double	单位：米，例如：一格 0.10 米。像素列号加 1	M	*/
   Resolution!: number;
-  /**	Costmap2DPoint	出生点世界坐标位姿	O	*/
+  /**	Costmap2DPoint	图片左下角相对设备的偏移（米），X 向右、Y 向上；与 OriginEnu 对应，OriginEnu = Origin − BirthPoint	O	*/
   @Type(() => Costmap2DPoint)
   BirthPoint?: Costmap2DPoint;
-  /**	Costmap2DPoint	世界坐标Enu(0,0)所在的PGM那个像素(左上角开始数第几行X，第几列Y)	M	*/
+  /**	Costmap2DPoint	图片左下角的经纬度：X 经度、Y 纬度、Z 海拔；Course 是图上方向（+Y）相对正北的顺时针角（0 = 上北），拖拽/缩放/旋转调的就是它	M	*/
   @Type(() => Costmap2DPoint)
   Origin!: Costmap2DPoint;
-  /**	Costmap2DEnuOrigin	世界坐标Enu(0,0) GPS位姿。建议所有坐标系都转换为米。	O	*/
+  /**	Costmap2DEnuOrigin	设备经纬度（GPS 系表示）：经纬度 + YawDeg	O	*/
   @Type(() => Costmap2DEnuOrigin)
   OriginEnu?: Costmap2DEnuOrigin;
-  /**	Double	世界坐标系宽度，单位：米	O	*/
+  /**	Double	世界坐标系宽度，单位：像素	O	*/
   Width?: number;
-  /**	Double	世界坐标系高度，单位：米	O	*/
+  /**	Double	世界坐标系高度，单位：像素	O	*/
   Height?: number;
   /**	Int32	不把黑白对调。像素越黑越占，越白越空。写成 1 时反过来，白的才是障碍。默认：0	M	*/
   Negate!: number;

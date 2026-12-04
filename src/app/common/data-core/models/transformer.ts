@@ -35,7 +35,11 @@ export class Transformer {
       let position = GeoTool.point.convert.wgs84.to.gcj02(longitude, value);
       return position[1] + GeoTool.point.offset.latitude;
     } else if (params.type === TransformationType.CLASS_TO_PLAIN) {
-      let position = GeoTool.point.convert.gcj02.to.wgs84(longitude, value);
+      // 读取时加过对齐偏移，保存时先减掉再折回 WGS84，保证 存→取 前后一致
+      let position = GeoTool.point.convert.gcj02.to.wgs84(
+        longitude - GeoTool.point.offset.longitude,
+        value - GeoTool.point.offset.latitude,
+      );
       return position[1];
     } else {
       return params.value;
@@ -59,7 +63,11 @@ export class Transformer {
       let position = GeoTool.point.convert.wgs84.to.gcj02(value, latitude);
       return position[0] + GeoTool.point.offset.longitude;
     } else if (params.type === TransformationType.CLASS_TO_PLAIN) {
-      let position = GeoTool.point.convert.gcj02.to.wgs84(value, latitude);
+      // 读取时加过对齐偏移，保存时先减掉再折回 WGS84，保证 存→取 前后一致
+      let position = GeoTool.point.convert.gcj02.to.wgs84(
+        value - GeoTool.point.offset.longitude,
+        latitude - GeoTool.point.offset.latitude,
+      );
       return position[0];
     } else {
       return params.value;

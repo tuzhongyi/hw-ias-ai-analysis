@@ -29,8 +29,20 @@ export class SystemTaskInspectionMapComponent {
   @Input() editable = false;
   /** 寻址开关 */
   @Input() routeable = false;
+  /** 是否允许拖动图钉（途径点） */
+  @Input() draggable = false;
   /** 地图被点击，参数是 [经度, 纬度] */
   @Output() mapclick = new EventEmitter<[number, number]>();
   /** 图钉被点击，参数是画它的那个点位 */
   @Output() pointclick = new EventEmitter<Costmap2DMapPoint>();
+  /** 图钉被拖动，参数是点位和新经纬度 */
+  @Output() pointdrag = new EventEmitter<{
+    point: Costmap2DMapPoint;
+    position: [number, number];
+  }>();
+  /** 拖动途径点箭头，参数是点位和新朝向（度） */
+  @Output() pointrotate = new EventEmitter<{
+    point: Costmap2DMapPoint;
+    course: number;
+  }>();
 }

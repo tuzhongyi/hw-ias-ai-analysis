@@ -17,7 +17,6 @@ import { InspectionTaskPose } from '../../../../../../../common/data-core/models
 import { InspectionTask } from '../../../../../../../common/data-core/models/arm/ros2/inspection-task.model';
 import { PoseAction } from '../../../../../../../common/data-core/models/arm/ros2/pose-action.model';
 import { GeoTool } from '../../../../../../../common/tools/geo-tool/geo.tool';
-import { PathTool } from '../../../../../../../common/tools/path-tool/path.tool';
 import { Costmap2DMapPoint } from '../../../../../share/costmap/costmap.model';
 import { SystemTaskInspectionBusiness } from '../../business/system-task-inspection.business';
 import { SystemTaskInspectionMapComponent } from '../../system-task-inspection-map/system-task-inspection-map.component';
@@ -155,22 +154,18 @@ export class SystemTaskInspectionDetailsManagerComponent
     }
   }
 
-  /** 途径点 → 地图 marker */
+  /** 途径点 → 地图 marker（圆形序号 + 朝向箭头） */
   private refresh(): Costmap2DMapPoint[] {
-    let anchor = GeoTool.costmap.anchor(this.view?.BirthPoint);
-    if (!anchor) {
-      return [];
-    }
     return this.model.Poses.map((x, i) => {
-      let position = GeoTool.costmap.toGeo(anchor, x.Pose.X, x.Pose.Y);
-      // 选中的途径点换成蓝色 marker
+      let position = GeoTool.costmap.toGeo(this.view, x.Pose.X, x.Pose.Y);
+      // 平时蓝色，选中的换成红色
       let selected = i === this.index;
       return {
         name: `${i + 1}`,
-        color: selected ? '#1E90FF' : '#FF3300',
-        position: position,
+        color: selected ? '#FF3300' : '#1E90FF',
+        position: position ?? [0, 0],
         course: x.Pose.Course ?? 0,
-        icon: PathTool.image.map.marker.red,
+        waypoint: true,
         selected: selected,
       };
     });
@@ -209,11 +204,10 @@ export class SystemTaskInspectionDetailsManagerComponent
   on = {
     /** 地图点击：经纬度 → 代价地图世界坐标，加/移动途径点 */
     clicked: (position: [number, number]) => {
-      let anchor = GeoTool.costmap.anchor(this.view?.BirthPoint);
-      if (!anchor) {
+      let local = GeoTool.costmap.toLocal(this.view, position);
+      if (!local) {
         return;
       }
-      let local = GeoTool.costmap.toLocal(anchor, position);
 
       // 类型 1 = 单一目的地：只有一个途径点，再点就是挪位置
       if (this.model.TaskType == 1 && this.model.Poses.length > 0) {
@@ -247,6 +241,43 @@ export class SystemTaskInspectionDetailsManagerComponent
         return;
       }
       this.on.select(index);
+    },
+    /** 拖动途径点：按落下的经纬度换算成世界坐标写回草稿 */
+    pointdragged: (event: {
+      point: Costmap2DMapPoint;
+      position: [number, number];
+    }) => {
+      let index = this.markers.indexOf(event.point);
+      if (index < 0) {
+        return;
+      }
+      let pose = this.model.Poses[index];
+      if (!pose) {
+        return;
+      }
+      let local = GeoTool.costmap.toLocal(this.view, event.position);
+      if (!local) {
+        return;
+      }
+      pose.Pose.X = local.x;
+      pose.Pose.Y = local.y;
+      // 拖完把它选中，面板跟着切过去
+      this.index = index;
+      this.markers = this.refresh();
+    },
+    /** 拖动途径点箭头：只改偏航，不重建 marker（正在拖的元素不能换） */
+    pointrotated: (event: { point: Costmap2DMapPoint; course: number }) => {
+      let index = this.markers.indexOf(event.point);
+      if (index < 0) {
+        return;
+      }
+      let pose = this.model.Poses[index];
+      if (!pose) {
+        return;
+      }
+      pose.Pose.Course = Math.round(event.course * 10) / 10;
+      event.point.course = pose.Pose.Course;
+      this.index = index;
     },
     /** 删除某个途径点，Id 重新排 */
     remove: (index: number) => {

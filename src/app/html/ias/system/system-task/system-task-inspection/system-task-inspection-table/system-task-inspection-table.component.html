@@ -25,6 +25,7 @@
           <tr
             *ngFor="let item of datas; let index = index"
             (click)="onselect(item)"
+            (dblclick)="onexecution(item, $event)"
             [ngClass]="{ selected: item === selected }"
             [title]="(item.Name || '') + '\n' + (item.Description || '')"
           >
@@ -37,11 +38,18 @@
             <td [title]="typename(item)">
               <div>{{ typename(item) }}</div>
             </td>
-            <td class="center" [title]="posenum(item)">
-              <div>{{ posenum(item) }}</div>
+            <td class="center" [title]="item.Poses.length || 0">
+              <div>{{ item.Poses.length || 0 }}</div>
             </td>
             <td class="center">
               <div class="operation">
+                <div
+                  class="button"
+                  title="查看执行结果"
+                  (click)="onexecution(item, $event)"
+                >
+                  <i class="howell-icon-route"></i>
+                </div>
                 <div
                   class="button"
                   title="编辑"
@@ -49,7 +57,11 @@
                 >
                   <i class="howell-icon-modification"></i>
                 </div>
-                <div class="button" title="删除" (click)="ondelete(item, $event)">
+                <div
+                  class="button"
+                  title="删除"
+                  (click)="ondelete(item, $event)"
+                >
                   <i class="howell-icon-delete2"></i>
                 </div>
               </div>

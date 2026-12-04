@@ -7,6 +7,6 @@ export class RoadAreaCapability implements IModel {
   /**	Boolean	是否支持工作表	M	R */
   ScheduleEnabled!: boolean;
   /**	EnumNameValue[]	道路区域用途	M	R */
-  @Type(() => EnumNameValue)
+  @Type(() => EnumNameValue<number>)
   RoadAreaUsageTypes!: EnumNameValue<number>[];
 }

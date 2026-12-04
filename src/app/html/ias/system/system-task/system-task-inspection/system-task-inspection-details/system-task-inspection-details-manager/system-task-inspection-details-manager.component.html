@@ -7,9 +7,12 @@
         [binary]="viewbinary"
         [editable]="true"
         [routeable]="false"
+        [draggable]="true"
         [points]="markers"
         (mapclick)="on.clicked($event)"
         (pointclick)="on.pointclicked($event)"
+        (pointdrag)="on.pointdragged($event)"
+        (pointrotate)="on.pointrotated($event)"
       ></ias-system-task-inspection-map>
     </div>
 
@@ -22,6 +25,7 @@
           <ias-system-task-inspection-details-info
             [data]="model"
             [costmaps]="costmaps"
+            [costmap]="view"
           ></ias-system-task-inspection-details-info>
         </div>
       </div>

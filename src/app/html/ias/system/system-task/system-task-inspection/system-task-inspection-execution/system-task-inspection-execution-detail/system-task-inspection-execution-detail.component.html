@@ -1,0 +1,17 @@
+<div class="system-task-inspection-execution-detail root-router">
+  <div class="system-task-inspection-execution-detail-body">
+    <div class="system-task-inspection-execution-detail-video panel">
+      <howell-video-player-container
+        [args]="args"
+      ></howell-video-player-container>
+    </div>
+    <div class="system-task-inspection-execution-detail-map panel">
+      <ias-system-task-inspection-map
+        container="system-task-inspection-execution-detail-map"
+        [data]="costmap"
+        [binary]="binary"
+        [points]="markers"
+      ></ias-system-task-inspection-map>
+    </div>
+  </div>
+</div>

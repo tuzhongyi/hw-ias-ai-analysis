@@ -19,6 +19,7 @@ export enum SystemPath {
   module_gps_task = 'system/module/gps-task',
   module_file = 'system/module/file',
   module_route = 'system/module/mobile-device-route',
+  module_mobile_device = 'system/module/mobile-device',
   module_patrol_section = 'system/module/patrol-section',
   module_security = 'system/module/security',
   module_security_member = 'system/module/security-member',
