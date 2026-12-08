@@ -1,0 +1,23 @@
+<ias-system-main-card-container [title]="'执行记录'">
+  <div
+    ngProjectAs="system-main-card-container-operation"
+    class="system-main-card-container-operation"
+  >
+    <button title="返回任务列表" (click)="back.emit()">
+      <i class="mdi mdi-keyboard-return"></i>
+    </button>
+  </div>
+  <div class="system-task-inspection-execution-manager-body">
+    <div class="filter">
+      <date-time-control
+        [date]="args.date"
+        (dateChange)="on.date($event)"
+      ></date-time-control>
+      <button class="button-clip-gradient" (click)="on.search()">查找</button>
+    </div>
+    <ias-system-task-inspection-execution-table
+      [args]="args"
+      (selectedChange)="on.select($event)"
+    ></ias-system-task-inspection-execution-table>
+  </div>
+</ias-system-main-card-container>

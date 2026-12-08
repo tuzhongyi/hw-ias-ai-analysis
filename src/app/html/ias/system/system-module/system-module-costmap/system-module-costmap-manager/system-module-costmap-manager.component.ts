@@ -196,7 +196,8 @@ export class SystemModuleCostmapManagerComponent {
         this.window.details.creating = false;
         this.window.details.data = data;
         this.window.details.binary = undefined;
-        this.window.details.adjustable = false;
+        // 编辑已有代价地图也可以调图：拖动 / 缩放 / 旋转 PGM 后重新保存
+        this.window.details.adjustable = true;
         this.window.details.show = true;
       };
       // 详情用管理页地图那份数据（按 id 取全量），保证设备位置和地图上一致

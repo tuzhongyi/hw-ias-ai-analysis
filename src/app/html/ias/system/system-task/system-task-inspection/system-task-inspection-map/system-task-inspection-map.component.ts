@@ -1,7 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Costmap2D } from '../../../../../../common/data-core/models/arm/ros2/costmap-2d.model';
-import { Costmap2DMapPoint } from '../../../../share/costmap/costmap.model';
+import {
+  Costmap2DMapPoint,
+  Costmap2DMapPointInfo,
+} from '../../../../share/costmap/costmap.model';
 import { CostmapComponent } from '../../../../share/costmap/costmap.component';
 
 /**
@@ -31,6 +34,10 @@ export class SystemTaskInspectionMapComponent {
   @Input() routeable = false;
   /** 是否允许拖动图钉（途径点） */
   @Input() draggable = false;
+  /** 点位悬停信息窗的内容生成器（执行情况的途径点行为详情用） */
+  @Input() pointinfo?: (
+    point: Costmap2DMapPoint,
+  ) => Costmap2DMapPointInfo | undefined;
   /** 地图被点击，参数是 [经度, 纬度] */
   @Output() mapclick = new EventEmitter<[number, number]>();
   /** 图钉被点击，参数是画它的那个点位 */

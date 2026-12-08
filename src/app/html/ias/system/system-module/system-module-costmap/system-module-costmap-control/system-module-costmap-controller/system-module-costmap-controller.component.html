@@ -1,8 +1,9 @@
-<div class="system-module-costmap-controller root-router">
+<div class="system-module-costmap-controller root-router" [class.swap]="swap">
   <div class="group move">
     <div class="pad">
       <div
         class="button forward"
+        [title]="'前进（' + keys.forward + '）'"
         [class.active]="pressed.forward"
         [class.disabled]="disabled"
         (pointerdown)="on.down('forward', $event)"
@@ -11,10 +12,10 @@
         (pointercancel)="on.up('forward', $event)"
       >
         <i class="mdi mdi-arrow-up-bold"></i>
-        <span class="key">W</span>
       </div>
       <div
         class="button left"
+        [title]="'左移（' + keys.left + '）'"
         [class.active]="pressed.left"
         [class.disabled]="disabled"
         (pointerdown)="on.down('left', $event)"
@@ -23,10 +24,10 @@
         (pointercancel)="on.up('left', $event)"
       >
         <i class="mdi mdi-arrow-left-bold"></i>
-        <span class="key">A</span>
       </div>
       <div
         class="button backward"
+        [title]="'后退（' + keys.backward + '）'"
         [class.active]="pressed.backward"
         [class.disabled]="disabled"
         (pointerdown)="on.down('backward', $event)"
@@ -35,10 +36,10 @@
         (pointercancel)="on.up('backward', $event)"
       >
         <i class="mdi mdi-arrow-down-bold"></i>
-        <span class="key">S</span>
       </div>
       <div
         class="button right"
+        [title]="'右移（' + keys.right + '）'"
         [class.active]="pressed.right"
         [class.disabled]="disabled"
         (pointerdown)="on.down('right', $event)"
@@ -47,36 +48,54 @@
         (pointercancel)="on.up('right', $event)"
       >
         <i class="mdi mdi-arrow-right-bold"></i>
-        <span class="key">D</span>
       </div>
     </div>
-
   </div>
 
   <div class="group turn">
-    <div
-      class="button turnleft"
-      [class.active]="pressed.turnleft"
-      [class.disabled]="disabled"
-      (pointerdown)="on.down('turnleft', $event)"
-      (pointerup)="on.up('turnleft', $event)"
-      (pointerleave)="on.up('turnleft', $event)"
-      (pointercancel)="on.up('turnleft', $event)"
-    >
-      <i class="mdi mdi-rotate-left"></i>
-      <span class="key">Q</span>
-    </div>
-    <div
-      class="button turnright"
-      [class.active]="pressed.turnright"
-      [class.disabled]="disabled"
-      (pointerdown)="on.down('turnright', $event)"
-      (pointerup)="on.up('turnright', $event)"
-      (pointerleave)="on.up('turnright', $event)"
-      (pointercancel)="on.up('turnright', $event)"
-    >
-      <i class="mdi mdi-rotate-right"></i>
-      <span class="key">E</span>
+    <div class="pad">
+      <!-- 前：回正（发一次 0 速度） -->
+      <div
+        class="button recenter"
+        [title]="'回正（' + keys.recenter + '）'"
+        [class.disabled]="disabled"
+        (pointerdown)="on.recenter($event)"
+      >
+        <i class="mdi mdi-arrow-up-bold"></i>
+      </div>
+      <div
+        class="button turnleft"
+        [title]="'左转（' + keys.turnleft + '）'"
+        [class.active]="pressed.turnleft"
+        [class.disabled]="disabled"
+        (pointerdown)="on.down('turnleft', $event)"
+        (pointerup)="on.up('turnleft', $event)"
+        (pointerleave)="on.up('turnleft', $event)"
+        (pointercancel)="on.up('turnleft', $event)"
+      >
+        <i class="mdi mdi-rotate-left"></i>
+      </div>
+      <!-- 后：掉头（原地转 180°） -->
+      <div
+        class="button uturn"
+        [title]="'掉头（' + keys.uturn + '）'"
+        [class.disabled]="disabled"
+        (pointerdown)="on.uturn($event)"
+      >
+        <i class="mdi mdi-arrow-down-bold"></i>
+      </div>
+      <div
+        class="button turnright"
+        [title]="'右转（' + keys.turnright + '）'"
+        [class.active]="pressed.turnright"
+        [class.disabled]="disabled"
+        (pointerdown)="on.down('turnright', $event)"
+        (pointerup)="on.up('turnright', $event)"
+        (pointerleave)="on.up('turnright', $event)"
+        (pointercancel)="on.up('turnright', $event)"
+      >
+        <i class="mdi mdi-rotate-right"></i>
+      </div>
     </div>
   </div>
 </div>

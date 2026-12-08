@@ -198,6 +198,8 @@ export class SystemTaskInspectionDetailsManagerComponent
     } else {
       model.CostmapId = this.costmapId ?? '';
     }
+    // 协议里是必填项，默认不是一次性任务
+    model.OnceTime ??= false;
     return model;
   }
 

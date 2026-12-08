@@ -11,7 +11,10 @@ import {
 } from '@angular/core';
 import { Costmap2D } from '../../../../../common/data-core/models/arm/ros2/costmap-2d.model';
 import { IASMapCityBusiness } from '../../map/business/ias-map-city.business';
-import { Costmap2DMapPoint } from '../costmap.model';
+import {
+  Costmap2DMapPoint,
+  Costmap2DMapPointInfo,
+} from '../costmap.model';
 import { CostmapMapAMapController } from './controller/costmap-map-amap.controller';
 
 @Component({
@@ -46,6 +49,12 @@ export class CostmapMapComponent
   @Input() viewport?: { center: [number, number]; zoom: number };
   /** 未知区域（中间灰度）的显示比例：0 = 全透明，1 = 按灰度显示 */
   @Input() gray = 0;
+  /** 点位悬停信息窗的内容生成器：返回内容才弹窗（比如只给带 data 的点位配） */
+  @Input() pointinfo?: (
+    point: Costmap2DMapPoint,
+  ) => Costmap2DMapPointInfo | undefined;
+  /** 把镜头移到这个经纬度（保持缩放）：换新数组就移动一次 */
+  @Input() center?: [number, number];
   /** 地图被点击，参数是 [经度, 纬度] */
   @Output() mapclick = new EventEmitter<[number, number]>();
   /** 图钉被点击，参数是画它的那个点位 */
@@ -101,6 +110,7 @@ export class CostmapMapComponent
     this.controller.draggable = this.draggable;
     this.controller.view = this.viewport;
     this.controller.gray = this.gray;
+    this.controller.pointinfo = this.pointinfo;
     this.controller.init(this.container);
     this.city.fallback().then(({ division, locator }) => {
       this.controller.city(division, locator);
@@ -119,6 +129,13 @@ export class CostmapMapComponent
     }
     if (changes['viewport']) {
       this.controller.view = this.viewport;
+    }
+    if (changes['pointinfo']) {
+      this.controller.pointinfo = this.pointinfo;
+    }
+    // 指定了镜头中心就移过去（换新数组才会触发）
+    if (changes['center'] && this.center) {
+      this.controller.moveto(this.center);
     }
     // 灰度比例只影响图片像素，重新出一次图即可
     if (changes['gray']) {

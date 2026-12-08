@@ -1,0 +1,33 @@
+<div class="system-module-costmap-control-pip panel">
+  <div class="panel-head">
+    <div class="panel-title">{{ title }}</div>
+    <div class="system-module-costmap-control-pip-operation">
+      <button
+        class="system-module-costmap-control-pip-follow"
+        [class.active]="follow"
+        [title]="follow ? '取消跟随设备' : '跟随设备'"
+        (click)="on.follow()"
+      >
+        <i class="mdi mdi-crosshairs-gps"></i>
+      </button>
+      <button
+        class="system-module-costmap-control-pip-swap"
+        title="切换视频 / 地图"
+        (click)="on.swap()"
+      >
+        <i class="mdi mdi-swap-horizontal"></i>
+      </button>
+    </div>
+  </div>
+  <div class="panel-body system-module-costmap-control-pip-body">
+    <!-- 撑出 16:9 的画面区域，视频 / 地图盖在这上面 -->
+    <div class="system-module-costmap-control-pip-space"></div>
+    <!-- 画中画是视频时，盖一层透明点击层（视频自己的 iframe 会吃掉点击） -->
+    <div
+      class="system-module-costmap-control-pip-click"
+      *ngIf="clickable"
+      title="点击切换视频 / 地图"
+      (click)="on.swap()"
+    ></div>
+  </div>
+</div>

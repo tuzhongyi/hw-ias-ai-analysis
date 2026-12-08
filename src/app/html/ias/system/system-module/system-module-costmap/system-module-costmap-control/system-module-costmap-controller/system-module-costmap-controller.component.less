@@ -22,17 +22,31 @@
 
     &.turn {
       right: 20px;
-      display: flex;
-      gap: 10px;
+    }
+  }
+
+  /* 左右互换：两个控制盘换边，图标和标题随之换到另一边 */
+  &.swap {
+    .group.move {
+      left: auto;
+      right: 20px;
+    }
+
+    .group.turn {
+      left: 20px;
+      right: auto;
     }
   }
 
   .pad {
     display: grid;
+    gap: 6px;
+  }
+
+  .move .pad {
     grid-template-areas:
       '. forward .'
       'left backward right';
-    gap: 8px;
 
     .forward {
       grid-area: forward;
@@ -51,9 +65,31 @@
     }
   }
 
+  .turn .pad {
+    grid-template-areas:
+      '. recenter .'
+      'turnleft uturn turnright';
+
+    .recenter {
+      grid-area: recenter;
+    }
+
+    .turnleft {
+      grid-area: turnleft;
+    }
+
+    .uturn {
+      grid-area: uturn;
+    }
+
+    .turnright {
+      grid-area: turnright;
+    }
+  }
+
   .button {
-    width: 64px;
-    height: 64px;
+    width: 48px;
+    height: 48px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -68,22 +104,13 @@
     transition: all 0.1s;
 
     i {
-      font-size: 22px;
+      font-size: 18px;
       line-height: 1;
-    }
-
-    .key {
-      font-size: 11px;
-      color: #6f8db3;
     }
 
     &.active {
       background: rgba(45, 118, 206, 0.55);
       color: white;
-
-      .key {
-        color: #ddf4ff;
-      }
     }
 
     &.disabled {
@@ -92,13 +119,6 @@
     }
   }
 
-  .turn .button {
-    width: 88px;
-
-    i {
-      font-size: 24px;
-    }
-  }
 }
 
 /* 与全局 :where(.root-router) 配套：组件样式到位后再显示，避免切页时先出排版 */

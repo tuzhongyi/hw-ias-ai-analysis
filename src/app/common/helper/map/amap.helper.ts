@@ -4,13 +4,13 @@ import '@amap/amap-loca-types';
 import { ArmDivisionType } from '../../data-core/enums/division/divison-type.enum';
 import { GisType } from '../../data-core/enums/gis-type.enum';
 import { Division } from '../../data-core/models/arm/division/division.model';
+import { MapConfig } from '../../data-core/requests/services/config/map.config';
 import { GeoTool } from '../../tools/geo-tool/geo.tool';
 import { wait } from '../../tools/wait';
 import { AMapConverter } from './amap.converter';
 import {
   AMapDistrict,
   AMapDistricts,
-  AMapInputTip,
   AMapInputTipItem,
   AMapInputTips,
 } from './amap.model';
@@ -34,22 +34,33 @@ export interface AMapCityLocator {
 }
 
 export class AMapHelper {
-  style = {
-    url: (key: string) => {
-      return `amap://styles/${key}`;
-    },
-    key: {
-      normal: '5438026e1706c96ab7df330747314e6a', //'e8fb567a2f05a53b39e088f6fe186991',
-      road: 'be4678d793744ca76bf7c5b90049fee3',
-    },
-  };
+  /** 地图静态配置：启动时由 config.service 读取 assets/config/map.json 后注入 */
+  private _config?: MapConfig;
 
-  code = '467bb37338ea74fe4ccee5c222c382d4';
-  key = {
-    web: '934aadcc25bdb5e08929e5087a020448',
-    js: '46ff88097795e101c9a4df1ecdad2cee',
-  };
-  plugins = ['AMap.GeoLocation', 'AMap.GeometryUtil'];
+  configure(config: MapConfig) {
+    this._config = config;
+  }
+
+  get code() {
+    return this._config?.code ?? '';
+  }
+
+  get key() {
+    return this._config?.key ?? { web: '', js: '' };
+  }
+
+  get style() {
+    return {
+      url: (key: string) => {
+        return `amap://styles/${key}`;
+      },
+      key: this._config?.style ?? { normal: '', road: '' },
+    };
+  }
+
+  get plugins() {
+    return this._config?.plugins ?? [];
+  }
 
   async load(plugins = this.plugins, loca = false) {
     return AMapLoader.load({
@@ -122,112 +133,6 @@ export class AMapHelper {
   }
 
   private convert = new AMapConverter();
-
-  private test() {
-    let datas = [
-      {
-        id: [],
-        name: '工商银行',
-        district: [],
-        adcode: [],
-        location: [],
-        address: [],
-        typecode: [],
-        city: [],
-      },
-      {
-        id: 'B00154AC41',
-        name: '中国工商银行(花木支行)',
-        district: '上海市浦东新区',
-        adcode: '310115',
-        location: '121.546780,31.206699',
-        address: '玉兰路259号',
-        typecode: '160105',
-        city: [],
-      },
-      {
-        id: 'B00155IF50',
-        name: '中国工商银行24小时自助银行(花木支行)',
-        district: '上海市浦东新区',
-        adcode: '310115',
-        location: '121.546783,31.206799',
-        address: '玉兰路259号',
-        typecode: '160302',
-        city: [],
-      },
-      {
-        id: 'B0FFL0Q5I8',
-        name: '中国工商银行(上海市东绣路支行)',
-        district: '上海市浦东新区',
-        adcode: '310115',
-        location: '121.536736,31.206673',
-        address: '东绣路555号',
-        typecode: '160105',
-        city: [],
-      },
-      {
-        id: 'B00155GRL6',
-        name: '中国工商银行(白杨路支行)',
-        district: '上海市浦东新区',
-        adcode: '310115',
-        location: '121.555270,31.209694',
-        address: '梅花路811-815号(世纪公园地铁站2号口步行400米)',
-        typecode: '160105',
-        city: [],
-      },
-      {
-        id: 'B00155IF4T',
-        name: '中国工商银行24小时自助银行(白杨路支行)',
-        district: '上海市浦东新区',
-        adcode: '310115',
-        location: '121.555319,31.209684',
-        address: '梅花路811-815附近',
-        typecode: '160302',
-        city: [],
-      },
-      {
-        id: 'B00155QIO0',
-        name: '中国工商银行(陆家嘴软件园支行)',
-        district: '上海市浦东新区',
-        adcode: '310115',
-        location: '121.531675,31.214692',
-        address: '峨山路91弄98号近东方路',
-        typecode: '160105',
-        city: [],
-      },
-      {
-        id: 'B00155QINZ',
-        name: '中国工商银行24小时自助银行(陆家嘴软件园支行)',
-        district: '上海市浦东新区',
-        adcode: '310115',
-        location: '121.531349,31.214674',
-        address: '峨山路101号',
-        typecode: '160302',
-        city: [],
-      },
-      {
-        id: 'B00155CBZJ',
-        name: '中国工商银行(南泉路支行)',
-        district: '上海市浦东新区',
-        adcode: '310115',
-        location: '121.522691,31.212871',
-        address: '南泉路1230号近兰村路(蓝村路南泉路)',
-        typecode: '160105',
-        city: [],
-      },
-      {
-        id: 'B00155FZBR',
-        name: '中国工商银行24小时自助银行(南泉路支行)',
-        district: '上海市浦东新区',
-        adcode: '310115',
-        location: '121.522693,31.213002',
-        address: '南泉路1230号',
-        typecode: '160302',
-        city: [],
-      },
-    ] as AMapInputTip[];
-    return datas.map((x) => this.convert.data(x));
-  }
 
   async search(
     name: string,
@@ -347,7 +252,9 @@ export class AMapHelper {
    * 名称搜索 + Id 前缀认领，返回命中的坐标（GCJ02）。
    * 查不到、对不上、坐标不合法都返回 undefined
    */
-  private async locate(division: Division): Promise<[number, number] | undefined> {
+  private async locate(
+    division: Division,
+  ): Promise<[number, number] | undefined> {
     let districts = await this.district(division.Name).catch((e) => {
       console.warn('[map] 区划名称查询失败', division.Name, e);
       return [];
@@ -378,7 +285,6 @@ export class AMapHelper {
     map.setCenter(value);
     complete?.();
   }
-
 
   is = {
     in: {

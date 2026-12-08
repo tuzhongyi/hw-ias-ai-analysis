@@ -23,6 +23,10 @@ export class CostmapMapAMapPointController {
   dragmove?: (point: Costmap2DMapPoint, position: [number, number]) => void;
   /** 拖动途径点箭头：回传点位和新朝向（度） */
   rotate?: (point: Costmap2DMapPoint, course: number) => void;
+  /** 鼠标进入点位（途径点 / 图钉）：用来弹悬停信息窗 */
+  over?: (point: Costmap2DMapPoint) => void;
+  /** 鼠标离开点位 */
+  out?: (point: Costmap2DMapPoint) => void;
   /** 拖拽允许落点的判断（落在 PGM 空地上才允许），不传则不限制 */
   free?: (position: [number, number]) => boolean;
 
@@ -133,6 +137,7 @@ export class CostmapMapAMapPointController {
           bubble: false,
         });
         mark.on('click', () => this.click?.(item));
+        this.bindhover(mark, item);
         this.binddrag(mark, item);
         this.marks.push(mark);
         continue;
@@ -205,8 +210,15 @@ export class CostmapMapAMapPointController {
       bubble: false,
     });
     mark.on('click', () => this.click?.(item));
+    this.bindhover(mark, item);
     this.binddrag(mark, item);
     return mark;
+  }
+
+  /** 悬停：通知外面把这个点位的信息窗打开 / 关掉 */
+  private bindhover(mark: AMap.Marker, item: Costmap2DMapPoint) {
+    mark.on('mouseover', () => this.over?.(item));
+    mark.on('mouseout', () => this.out?.(item));
   }
 
   /** 按住箭头拖动：绕着圆点算方位角，实时转箭头并回传新朝向 */

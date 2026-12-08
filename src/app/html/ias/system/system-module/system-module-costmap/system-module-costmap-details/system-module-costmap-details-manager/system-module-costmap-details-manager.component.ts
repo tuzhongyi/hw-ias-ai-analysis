@@ -50,7 +50,7 @@ export class SystemModuleCostmapDetailsManagerComponent
   @Input() binary?: ArrayBuffer;
   /** true 走创建，false 走修改 */
   @Input() creating = false;
-  /** 没有 geo.json：图片需要拖拽 / 旋转 / 缩放来摆放 */
+  /** 是否允许拖拽 / 旋转 / 缩放来摆放图片（本地无 geo.json 新建、编辑已有地图时都要） */
   @Input() adjustable = false;
   /** 打开时沿用的视野：管理页地图的中心点 + 缩放 */
   @Input() viewport?: { center: [number, number]; zoom: number };
@@ -133,7 +133,8 @@ export class SystemModuleCostmapDetailsManagerComponent
     }
     if (snapshot !== this._snapshot) {
       this._snapshot = snapshot;
-      this.refresh(true);
+      // 改属性只重摆图片、同步手柄位置，不重建点位，镜头也不动
+      this.refresh(false);
     }
   }
 
@@ -388,15 +389,15 @@ export class SystemModuleCostmapDetailsManagerComponent
     }) => {
       event.point.dragging = true;
       if (this.locatecenter && event.point === this.locatecenter) {
-        this.move(event.position, false);
+        this.move(event.position);
         return;
       }
       if (this.locatescale && event.point === this.locatescale) {
-        this.scale(event.position, false);
+        this.scale(event.position);
         return;
       }
       if (this.locaterotate && event.point === this.locaterotate) {
-        this.rotate(event.position, false);
+        this.rotate(event.position);
       }
     },
     /** 拖动圆点手柄（松手）：中心移动、右下角缩放、右上角旋转 */
@@ -406,15 +407,15 @@ export class SystemModuleCostmapDetailsManagerComponent
     }) => {
       event.point.dragging = false;
       if (this.locatecenter && event.point === this.locatecenter) {
-        this.move(event.position, true);
+        this.move(event.position);
         return;
       }
       if (this.locatescale && event.point === this.locatescale) {
-        this.scale(event.position, true);
+        this.scale(event.position);
         return;
       }
       if (this.locaterotate && event.point === this.locaterotate) {
-        this.rotate(event.position, true);
+        this.rotate(event.position);
       }
     },
   };
@@ -424,7 +425,7 @@ export class SystemModuleCostmapDetailsManagerComponent
    * 图片按 Origin（左下角经纬度）定位，所以把左下角按本地偏移量挪过去；
    * BirthPoint 不动，设备坐标 OriginEnu 跟着重算
    */
-  private move(position: [number, number], commit: boolean) {
+  private move(position: [number, number]) {
     let pointer = GeoTool.costmap.toLocal(this.model, position);
     let center = this.centerworld();
     if (!pointer || !center) {
@@ -432,11 +433,12 @@ export class SystemModuleCostmapDetailsManagerComponent
     }
     this.translate(pointer.x - center.x, pointer.y - center.y);
     this.couple();
-    this.refresh(commit);
+    // 只重摆图片和手柄，不重建点位 —— 地图不会重新 fit，镜头不动
+    this.refresh(false);
   }
 
   /** 拖右下角：图片中心不动，等比缩放（改宽高像素，再把左下角反向挪一下） */
-  private scale(position: [number, number], commit: boolean) {
+  private scale(position: [number, number]) {
     let pointer = GeoTool.costmap.toLocal(this.model, position);
     let center = this.centerworld();
     if (!pointer || !center) {
@@ -461,7 +463,7 @@ export class SystemModuleCostmapDetailsManagerComponent
     this.model.Width = width;
     this.model.Height = height;
     this.couple();
-    this.refresh(commit);
+    this.refresh(false);
   }
 
   /**
@@ -471,7 +473,7 @@ export class SystemModuleCostmapDetailsManagerComponent
    * 连续拖动每一帧都按实际效果修正，不会越转越多。
    * 转完再把左下角放到「中心 + 新方向的半对角线反向」上，中心就不动
    */
-  private rotate(position: [number, number], commit = true) {
+  private rotate(position: [number, number]) {
     let center = this.centerworld();
     let size = this.sizepx();
     if (!center || size.w <= 0 || size.h <= 0) {
@@ -514,6 +516,6 @@ export class SystemModuleCostmapDetailsManagerComponent
     origin.X = this.round(next[0], 7);
     origin.Y = this.round(next[1], 7);
     this.couple();
-    this.refresh(commit);
+    this.refresh(false);
   }
 }

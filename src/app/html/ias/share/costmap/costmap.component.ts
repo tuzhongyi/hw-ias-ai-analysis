@@ -1,7 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Costmap2D } from '../../../../common/data-core/models/arm/ros2/costmap-2d.model';
-import { Costmap2DMapPoint } from './costmap.model';
+import {
+  Costmap2DMapPoint,
+  Costmap2DMapPointInfo,
+} from './costmap.model';
 import { CostmapMapComponent } from './map/costmap-map.component';
 
 /**
@@ -38,6 +41,12 @@ export class CostmapComponent {
   @Input() viewport?: { center: [number, number]; zoom: number };
   /** 未知区域（中间灰度）的显示比例：0 = 全透明，1 = 按灰度显示 */
   @Input() gray = 0;
+  /** 点位悬停信息窗的内容生成器：返回内容才弹窗（比如只给带 data 的点位配） */
+  @Input() pointinfo?: (
+    point: Costmap2DMapPoint,
+  ) => Costmap2DMapPointInfo | undefined;
+  /** 把镜头移到这个经纬度（保持缩放） */
+  @Input() center?: [number, number];
   /** 地图被点击，参数是 [经度, 纬度] */
   @Output() mapclick = new EventEmitter<[number, number]>();
   /** 图钉被点击，参数是画它的那个点位 */

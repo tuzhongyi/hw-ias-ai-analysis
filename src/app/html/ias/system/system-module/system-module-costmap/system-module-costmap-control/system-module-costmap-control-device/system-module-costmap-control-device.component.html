@@ -1,0 +1,20 @@
+<div class="system-module-costmap-control-device panel">
+  <div class="panel-head">
+    <div class="panel-title">设备选择</div>
+  </div>
+  <div class="panel-body">
+    <div class="forms">
+      <div class="form-item" *ngIf="devices.length">
+        <div class="form-item-text">执行设备</div>
+        <div class="form-item-value fill">
+          <select [ngModel]="deviceid" (ngModelChange)="on.device($event)">
+            <option *ngFor="let item of devices" [ngValue]="item.Id">
+              {{ item.Name }}
+            </option>
+          </select>
+        </div>
+      </div>
+      <div class="empty" *ngIf="devices.length == 0">未绑定设备</div>
+    </div>
+  </div>
+</div>

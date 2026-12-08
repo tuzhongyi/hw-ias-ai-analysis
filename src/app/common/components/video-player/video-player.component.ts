@@ -15,6 +15,7 @@ import {
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 import { ConfigRequestService } from '../../data-core/requests/services/config/config.service';
+import { VideoConfig } from '../../data-core/requests/services/config/video.config';
 import { Base64 } from '../../tools/base64/base64.tool';
 import { HtmlTool } from '../../tools/html-tool/html.tool';
 import { wait } from '../../tools/wait';
@@ -81,6 +82,8 @@ export class VideoPlayerComponent
   ) {}
 
   src?: SafeResourceUrl;
+  /** 视频配置：拼播放地址时要用 server 里的 http / https 地址 */
+  private videoconfig?: VideoConfig;
   isinited = false;
   isloaded = false;
   playing = false;
@@ -225,6 +228,7 @@ export class VideoPlayerComponent
 
   async init() {
     let x = await this.config.video;
+    this.videoconfig = x;
     let url = x.videoUrl
       .replace('localhost', location.hostname)
       .replace('127.0.0.1', location.hostname);
@@ -242,7 +246,7 @@ export class VideoPlayerComponent
       }).then(() => {
         if (!this.isloaded) {
           if (this.model) {
-            this.url = this.model.toString();
+            this.url = this.model.toString(undefined, this.videoconfig);
             if (this.model.web) {
               this.webUrl = this.model.web;
             }

@@ -1,66 +1,87 @@
-<div class="system-module-costmap-control-manager root-router">
-  <!-- 背景：视频 / 地图，点画中画互换 -->
-  <div class="system-module-costmap-control-manager-background">
-    <span>{{ swapped ? '地图（占位）' : '视频画面（占位）' }}</span>
+<div
+  class="system-module-costmap-control-manager root-router"
+  [class.switching]="media.switching"
+  [class.videoswitching]="media.videoswitching"
+>
+  <!-- 左边主画面：panel 边框，地图 / 视频和状态、控制盘叠在同一块里 -->
+  <div class="system-module-costmap-control-manager-main panel">
+    <div class="system-module-costmap-control-manager-media-wrap">
+      <howell-video-player-container
+        class="system-module-costmap-control-manager-media system-module-costmap-control-manager-video"
+        [class.pip]="media.swapped"
+        [args]="video.args"
+      ></howell-video-player-container>
+
+      <ias-system-module-costmap-control-map
+        class="system-module-costmap-control-manager-media"
+        [class.pip]="!media.swapped"
+        [data]="data"
+        [point]="position.point"
+        [center]="position.center"
+        (mousedown)="on.press($event)"
+        (mouseup)="on.release($event)"
+      ></ias-system-module-costmap-control-map>
+    </div>
+
+    <!-- 左上角横向平铺：连接状态 + 设备状态数据（不要框） -->
+    <div class="system-module-costmap-control-manager-status">
+      <div class="status-item">
+        <span class="name">连接状态</span>
+        <span
+          class="value state"
+          [class.open]="connection.state == 'open'"
+          [class.error]="connection.state == 'error'"
+        >
+          {{ connection.text }}
+        </span>
+      </div>
+      <div class="status-item" *ngFor="let item of connection.items">
+        <span class="name">{{ item.name }}</span>
+        <span class="value" [title]="item.value">{{ item.value }}</span>
+      </div>
+    </div>
+
+    <!-- 地图上的左右控制盘 -->
+    <div class="system-module-costmap-control-manager-controls">
+      <ias-system-module-costmap-controller
+        [disabled]="connection.state != 'open'"
+        [linear]="speed.linear"
+        [strafe]="speed.strafe"
+        [angular]="speed.angular"
+        [swap]="setting.swap"
+        [singleshot]="setting.singleshot"
+        (move)="on.move($event)"
+      ></ias-system-module-costmap-controller>
+    </div>
   </div>
 
-  <!-- 左上角横向平铺：连接状态 + 设备状态数据（不要框） -->
-  <div class="system-module-costmap-control-manager-status">
-    <div class="status-item">
-      <span class="name">连接状态</span>
-      <span
-        class="value state"
-        [class.open]="connection == 'open'"
-        [class.error]="connection == 'error'"
-      >
-        {{ connectiontext }}
-      </span>
-    </div>
-    <div class="status-item" *ngFor="let item of statusitems">
-      <span class="name">{{ item.name }}</span>
-      <span
-        class="value"
-        [title]="item.frame ? item.frame.text || item.frame.hex : ''"
-      >
-        {{
-          item.frame ? item.frame.text || item.frame.hex || '-' : '暂无数据'
-        }}
-      </span>
+  <!-- 右边：上面画中画，下面是设置 -->
+  <div class="system-module-costmap-control-manager-side">
+    <ias-system-module-costmap-control-pip
+      [title]="media.swapped ? '视频预览' : '地图位置'"
+      [follow]="setting.follow"
+      [clickable]="media.swapped"
+      (followChange)="on.follow($event)"
+      (swap)="on.swap()"
+    ></ias-system-module-costmap-control-pip>
+
+    <div class="system-module-costmap-control-manager-settings">
+      <ias-system-module-costmap-control-device
+        [devices]="devices"
+        [deviceid]="deviceid"
+        (deviceidChange)="on.device($event)"
+      ></ias-system-module-costmap-control-device>
+
+      <ias-system-module-costmap-control-speed
+        [(linear)]="speed.linear"
+        [(strafe)]="speed.strafe"
+        [(angular)]="speed.angular"
+      ></ias-system-module-costmap-control-speed>
+
+      <ias-system-module-costmap-control-setting
+        [(swap)]="setting.swap"
+        [(singleshot)]="setting.singleshot"
+      ></ias-system-module-costmap-control-setting>
     </div>
   </div>
-
-  <!-- 右上角画中画（16:9，点击与背景互换），下面是垂直排列的速度设置 -->
-  <div class="system-module-costmap-control-manager-right">
-    <div
-      class="system-module-costmap-control-manager-pip"
-      title="点击切换视频 / 地图"
-      (click)="on.swap()"
-    >
-      <span>{{ swapped ? '视频画面（占位）' : '地图（占位）' }}</span>
-    </div>
-
-    <div class="system-module-costmap-control-manager-speeds">
-      <label>
-        <span>线速度</span>
-        <input type="number" min="0" step="0.1" [(ngModel)]="speed.linear" />
-      </label>
-      <label>
-        <span>横移</span>
-        <input type="number" min="0" step="0.1" [(ngModel)]="speed.strafe" />
-      </label>
-      <label>
-        <span>角速度</span>
-        <input type="number" min="0" step="0.1" [(ngModel)]="speed.angular" />
-      </label>
-    </div>
-  </div>
-
-  <!-- 左下角前后左右、右下角左转右转 -->
-  <ias-system-module-costmap-controller
-    [disabled]="connection != 'open'"
-    [linear]="speed.linear"
-    [strafe]="speed.strafe"
-    [angular]="speed.angular"
-    (move)="on.move($event)"
-  ></ias-system-module-costmap-controller>
 </div>

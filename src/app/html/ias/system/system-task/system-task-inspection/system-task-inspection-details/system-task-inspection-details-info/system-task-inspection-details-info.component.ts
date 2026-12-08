@@ -26,7 +26,7 @@ export class SystemTaskInspectionDetailsInfoComponent implements DoCheck {
 
   /**
    * 执行设备：只列当前代价地图绑定的设备；
-   * 地图没绑设备（或还没取到）就不筛，避免下拉变空
+   * 地图没绑定设备时就是空的，不能退回全部设备
    */
   get devices(): MobileDevice[] {
     let ids = this.costmap?.Id === this.data?.CostmapId
@@ -34,7 +34,7 @@ export class SystemTaskInspectionDetailsInfoComponent implements DoCheck {
       : this.costmaps.find((x) => x.Id === this.data?.CostmapId)
           ?.MobileDeviceIds;
     if (!ids || ids.length == 0) {
-      return this.source.devices;
+      return [];
     }
     return this.source.devices.filter((x) => ids.includes(x.Id));
   }

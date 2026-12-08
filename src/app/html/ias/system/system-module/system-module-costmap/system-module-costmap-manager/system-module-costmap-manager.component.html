@@ -72,16 +72,6 @@
       ngProjectAs="window-head-operation"
       class="system-module-costmap-manager-control-operation"
     >
-      <select
-        *ngIf="control.devices.length"
-        [ngModel]="control.deviceid"
-        (ngModelChange)="control.select($event)"
-      >
-        <option *ngFor="let item of control.devices" [ngValue]="item.Id">
-          {{ item.Name }}
-        </option>
-      </select>
-      <span class="empty" *ngIf="control.devices.length == 0">未绑定设备</span>
       <button (click)="control.close()">
         <i class="howell-icon-Close"></i>
       </button>
@@ -89,6 +79,8 @@
     <ias-system-module-costmap-control-manager
       [data]="window.control.data"
       [deviceid]="control.deviceid"
+      [devices]="control.devices"
+      (deviceidChange)="control.select($event)"
     ></ias-system-module-costmap-control-manager>
   </ias-window>
 

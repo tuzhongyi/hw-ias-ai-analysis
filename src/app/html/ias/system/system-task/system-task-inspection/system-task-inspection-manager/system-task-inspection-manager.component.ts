@@ -1,24 +1,33 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import {
+  ApplicationRef,
+  Component,
+  NgZone,
+  OnInit,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
-import { DateTimeControlComponent } from '../../../../../../common/components/date-time-control/date-time-control.component';
 import { HowellSelectComponent } from '../../../../../../common/components/hw-select/select-control.component';
 import { WindowConfirmComponent } from '../../../../../../common/components/window-confirm/window-confirm.component';
 import { Costmap2D } from '../../../../../../common/data-core/models/arm/ros2/costmap-2d.model';
 import { InspectionTaskExecution } from '../../../../../../common/data-core/models/arm/ros2/inspection-task-execution.model';
+import { InspectionTaskPoseExecution } from '../../../../../../common/data-core/models/arm/ros2/inspection-task-pose-execution.model';
 import { InspectionTask } from '../../../../../../common/data-core/models/arm/ros2/inspection-task.model';
-import { GetInspectionTaskExecutionsParams } from '../../../../../../common/data-core/requests/services/ros2/inspection-task/ros2-inspection-task.params';
 import { GeoTool } from '../../../../../../common/tools/geo-tool/geo.tool';
-import { Costmap2DMapPoint } from '../../../../share/costmap/costmap.model';
+import { ComponentTool } from '../../../../../../common/tools/component-tool/component.tool';
+import {
+  Costmap2DMapPoint,
+  Costmap2DMapPointInfo,
+} from '../../../../share/costmap/costmap.model';
+import { PictureListComponent } from '../../../../share/picture/picture-list/picture-list.component';
 import { WindowComponent } from '../../../../share/window/component/window.component';
 import { SystemMainCardContainerComponent } from '../../../system-main/system-main-card/system-main-card-container/system-main-card-container.component';
 import { SystemTaskInspectionBusiness } from '../business/system-task-inspection.business';
 import { SystemTaskInspectionArgs } from '../business/system-task-inspection.model';
 import { SystemTaskInspectionSource } from '../business/system-task-inspection.source';
 import { SystemTaskInspectionDetailsManagerComponent } from '../system-task-inspection-details/system-task-inspection-details-manager/system-task-inspection-details-manager.component';
-import { SystemTaskInspectionExecutionDetailComponent } from '../system-task-inspection-execution/system-task-inspection-execution-detail/system-task-inspection-execution-detail.component';
-import { SystemTaskInspectionExecutionTableComponent } from '../system-task-inspection-execution/system-task-inspection-execution-table/system-task-inspection-execution-table.component';
+import { SystemTaskInspectionExecutionManagerComponent } from '../system-task-inspection-execution/system-task-inspection-execution-manager/system-task-inspection-execution-manager.component';
+import { SystemTaskInspectionExecutionPoseInfoComponent } from '../system-task-inspection-execution/system-task-inspection-execution-pose-info/system-task-inspection-execution-pose-info.component';
 import { SystemTaskInspectionMapComponent } from '../system-task-inspection-map/system-task-inspection-map.component';
 import { SystemTaskInspectionTableComponent } from '../system-task-inspection-table/system-task-inspection-table.component';
 import { SystemTaskInspectionManagerWindow } from './system-task-inspection-manager.window';
@@ -30,14 +39,13 @@ import { SystemTaskInspectionManagerWindow } from './system-task-inspection-mana
     FormsModule,
     WindowComponent,
     WindowConfirmComponent,
-    DateTimeControlComponent,
     SystemTaskInspectionMapComponent,
     SystemTaskInspectionTableComponent,
-    SystemTaskInspectionExecutionTableComponent,
-    SystemTaskInspectionExecutionDetailComponent,
+    SystemTaskInspectionExecutionManagerComponent,
     SystemTaskInspectionDetailsManagerComponent,
     SystemMainCardContainerComponent,
     HowellSelectComponent,
+    PictureListComponent,
   ],
   templateUrl: './system-task-inspection-manager.component.html',
   styleUrl: './system-task-inspection-manager.component.less',
@@ -48,6 +56,9 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
     private business: SystemTaskInspectionBusiness,
     public source: SystemTaskInspectionSource,
     private toastr: ToastrService,
+    private tool: ComponentTool,
+    private appref: ApplicationRef,
+    private ngzone: NgZone,
   ) {}
 
   /** 代价地图取数阶段 */
@@ -172,51 +183,17 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
     /** 执行情况：双击任务或点执行按钮进入，收起任务列表，换成执行记录 */
     execution: {
       task: undefined as InspectionTask | undefined,
-      datas: [] as InspectionTaskExecution[],
-      selected: undefined as InspectionTaskExecution | undefined,
       show: false,
-      /** 查哪一天的执行记录 */
-      date: new Date(),
-      loading: false,
       to: {
-        open: async (item: InspectionTask) => {
+        open: (item: InspectionTask) => {
           if (!this.costmap.selected) {
             return;
           }
           this.task.execution.task = item;
           this.task.execution.show = true;
-          this.task.execution.date = new Date();
-          this.task.execution.datas = [];
-          this.task.execution.selected = undefined;
           // 隐藏任务列表，顺便清掉任务的选中和地图上的任务途径点
           this.task.table.show = false;
           this.task.table.on.select(undefined);
-          await this.task.execution.to.load();
-        },
-        load: async () => {
-          let task = this.task.execution.task;
-          if (!task) {
-            return;
-          }
-          let begin = new Date(this.task.execution.date);
-          begin.setHours(0, 0, 0, 0);
-          let end = new Date(this.task.execution.date);
-          end.setHours(23, 59, 59, 999);
-
-          let params = new GetInspectionTaskExecutionsParams();
-          params.TaskId = task.Id;
-          params.BeginTime = begin;
-          params.EndTime = end;
-
-          this.task.execution.loading = true;
-          try {
-            this.task.execution.datas = await this.business.executions(params);
-            this.task.execution.selected = undefined;
-          } catch (e) {
-            console.error('[inspection] 执行情况加载失败', e);
-          } finally {
-            this.task.execution.loading = false;
-          }
         },
         /** 返回任务列表 */
         back: () => {
@@ -226,27 +203,14 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
         close: () => {
           this.task.execution.show = false;
           this.task.execution.task = undefined;
-          this.task.execution.selected = undefined;
-          this.task.execution.on.detail.close();
+          // 执行情况的途径点跟着收掉
+          this.points = [];
         },
       },
       on: {
-        /** 选中一条执行记录：弹窗回看录像 + 抵达情况 */
-        select: (item?: InspectionTaskExecution) => {
-          this.task.execution.selected = item;
-          if (item) {
-            this.task.execution.on.detail.open(item);
-          }
-        },
-        detail: {
-          open: (item: InspectionTaskExecution) => {
-            this.window.execution.data = item;
-            this.window.execution.show = true;
-          },
-          close: () => {
-            this.window.execution.show = false;
-            this.window.execution.data = undefined;
-          },
+        /** 执行记录选中 / 清空：把这次执行的到达途径点画到地图上 */
+        loaded: (item?: InspectionTaskExecution) => {
+          this.points = this.executionmarkers(item);
         },
       },
     },
@@ -285,6 +249,40 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
     },
   };
 
+  /**
+   * 地图点位的悬停信息窗：执行情况的途径点带 data，生成行为名称 / 详情窗；
+   * 任务途径点没有 data，不弹
+   */
+  pointinfo = (
+    point: Costmap2DMapPoint,
+  ): Costmap2DMapPointInfo | undefined => {
+    let pose = point.data as InspectionTaskPoseExecution | undefined;
+    if (!pose) {
+      return undefined;
+    }
+    let component =
+      this.tool.create<SystemTaskInspectionExecutionPoseInfoComponent>(
+        SystemTaskInspectionExecutionPoseInfoComponent,
+        {
+          data: pose,
+          actions: this.source.actions,
+          states: this.source.actionstates,
+        },
+      );
+    // 信息窗里点照片：用窗口显示大图。信息窗是地图事件里动态建的，
+    // 用 ngZone.run 保证窗口状态变化能触发渲染
+    component.instance.picture.subscribe((x) => {
+      this.ngzone.run(() => this.window.picture.open(x));
+    });
+    return {
+      content: this.tool.get.html(component),
+      destroy: () => {
+        this.appref.detachView(component.hostView);
+        component.destroy();
+      },
+    };
+  };
+
   /** 任务的途径点 → 地图上的点位（和详情页里用的是同一套换算） */
   private markers(item?: InspectionTask): Costmap2DMapPoint[] {
     if (!item) {
@@ -303,6 +301,30 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
         waypoint: true,
       };
     });
+  }
+
+  /** 执行情况 → 地图上的到达途径点（带执行数据，悬停时看行为） */
+  private executionmarkers(item?: InspectionTaskExecution): Costmap2DMapPoint[] {
+    if (!item || !this.costmap.selected) {
+      return [];
+    }
+    return (item.Poses ?? [])
+      .filter((x) => !!x.ArrivedPose)
+      .map((x) => {
+        let pose = x.ArrivedPose!;
+        return {
+          name: `${x.Id}`,
+          color: '#1E90FF',
+          position: GeoTool.costmap.toGeo(
+            this.costmap.selected,
+            pose.X,
+            pose.Y,
+          ) ?? [0, 0],
+          course: pose.Course ?? 0,
+          waypoint: true,
+          data: x,
+        };
+      });
   }
 
   protected async load() {

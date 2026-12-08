@@ -1,0 +1,23 @@
+:host {
+  display: block;
+}
+
+.panel-title {
+  font-size: 18px;
+}
+
+.form {
+  &s {
+    flex-direction: column;
+  }
+
+  &-item {
+    &-text {
+      width: 64px;
+    }
+
+    &-value {
+      width: calc(100% - 64px);
+    }
+  }
+}

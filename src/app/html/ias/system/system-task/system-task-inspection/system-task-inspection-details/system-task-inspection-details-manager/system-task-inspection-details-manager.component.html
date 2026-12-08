@@ -20,6 +20,16 @@
       <div class="system-task-inspection-details-manager-info panel panel-flex">
         <div class="panel-head">
           <div class="panel-title">任务信息</div>
+          <label
+            for="inspection_details_once_time"
+            title="是否一次性任务"
+          >
+            一次性任务<input
+              type="checkbox"
+              id="inspection_details_once_time"
+              [(ngModel)]="model.OnceTime"
+            />
+          </label>
         </div>
         <div class="panel-body">
           <ias-system-task-inspection-details-info

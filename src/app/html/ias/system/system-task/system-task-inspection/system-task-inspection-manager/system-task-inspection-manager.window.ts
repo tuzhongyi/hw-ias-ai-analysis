@@ -1,12 +1,12 @@
 import { WindowViewModel } from '../../../../../../common/components/window-control/window.model';
-import { InspectionTaskExecution } from '../../../../../../common/data-core/models/arm/ros2/inspection-task-execution.model';
 import { InspectionTask } from '../../../../../../common/data-core/models/arm/ros2/inspection-task.model';
 import { SizeTool } from '../../../../../../common/tools/size-tool/size.tool';
+import { SystemTaskInspectionExecutionPoseInfoPicture } from '../system-task-inspection-execution/system-task-inspection-execution-pose-info/system-task-inspection-execution-pose-info.component';
 
 export class SystemTaskInspectionManagerWindow {
   confirm = new ConfirmWindow();
   details = new DetailsWindow();
-  execution = new ExecutionWindow();
+  picture = new PictureWindow();
 }
 
 class ConfirmWindow extends WindowViewModel {
@@ -16,15 +16,23 @@ class ConfirmWindow extends WindowViewModel {
   data?: InspectionTask;
 }
 
-class ExecutionWindow extends WindowViewModel {
-  get title() {
-    return '执行情况';
-  }
+/** 行为附件照片的大图窗口：从悬停信息窗里点照片打开 */
+class PictureWindow extends WindowViewModel {
   style = {
-    ...SizeTool.window.max,
+    ...SizeTool.window.large,
   };
-  /** 要回看的执行记录 */
-  data?: InspectionTaskExecution;
+  title = '';
+  /** Medium 图片 Id */
+  id?: string;
+  /** 或者直接是资源地址 */
+  src?: string;
+
+  open(data: SystemTaskInspectionExecutionPoseInfoPicture) {
+    this.title = data.title;
+    this.id = data.id;
+    this.src = data.src;
+    this.show = true;
+  }
 }
 
 class DetailsWindow extends WindowViewModel {

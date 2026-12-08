@@ -22,4 +22,13 @@ export interface Costmap2DMapPoint {
   dragging?: boolean;
   /** 途径点样式：圆形序号 + 指向偏航方向的箭头（不用图片图标） */
   waypoint?: boolean;
+  /** 点位的附加数据：悬停信息窗由上层根据它生成内容，地图原样回传 */
+  data?: unknown;
+}
+
+/** 点位悬停信息窗的内容：上层生成 DOM，交给地图摆到点位上方 */
+export interface Costmap2DMapPointInfo {
+  content: HTMLElement;
+  /** 信息窗关闭时要执行的清理（比如销毁动态创建的组件） */
+  destroy?: () => void;
 }

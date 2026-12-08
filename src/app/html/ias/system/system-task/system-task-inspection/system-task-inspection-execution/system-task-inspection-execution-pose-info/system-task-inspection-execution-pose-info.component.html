@@ -1,0 +1,72 @@
+<div class="system-task-inspection-execution-pose-info">
+  <ng-container *ngIf="data as info">
+    <div class="head">
+      <div class="title" [title]="title">{{ title }}</div>
+      <div class="time" *ngIf="info.ArrivedTime">
+        {{ info.ArrivedTime | date: Language.YearMonthDayHHmmss }}
+      </div>
+    </div>
+
+    <div class="actions" *ngIf="info.Actions?.length; else noaction">
+      <div
+        class="action"
+        *ngFor="let action of info.Actions"
+        [class.active]="action === selected"
+      >
+        <div class="action-head" (click)="toggle(action)">
+          <span class="name">{{ actionname(action) }}</span>
+          <span class="state" *ngIf="statename(action) as state">
+            {{ state }}
+          </span>
+          <i
+            class="mdi"
+            [ngClass]="{
+              'mdi-chevron-down': action !== selected,
+              'mdi-chevron-up': action === selected
+            }"
+          ></i>
+        </div>
+
+        <div class="action-detail" *ngIf="action === selected">
+          <div class="row" *ngIf="action.Duration != undefined">
+            时长：{{ action.Duration }} 秒
+          </div>
+          <div class="row" *ngIf="action.ResportData">
+            读数：{{ action.ResportData }}
+          </div>
+          <div class="row" *ngIf="action.Description">
+            描述：{{ action.Description }}
+          </div>
+          <div
+            class="attachments"
+            *ngIf="action.Attachments?.length; else noattachment"
+          >
+            <ng-container *ngFor="let attachment of action.Attachments">
+              <div
+                class="attachment picture"
+                *ngIf="ispicture(attachment)"
+                title="查看大图"
+                (click)="on.picture(action, attachment)"
+              >
+                <ias-picture
+                  [id]="pictureid(attachment)"
+                  [src]="picturesrc(attachment)"
+                ></ias-picture>
+              </div>
+              <div class="attachment audio" *ngIf="isaudio(attachment)">
+                <ias-audio-button [id]="attachment.Id"></ias-audio-button>
+              </div>
+            </ng-container>
+          </div>
+          <ng-template #noattachment>
+            <div class="row empty">无附件</div>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+
+    <ng-template #noaction>
+      <div class="empty">无行为</div>
+    </ng-template>
+  </ng-container>
+</div>

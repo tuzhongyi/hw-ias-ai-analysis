@@ -14,7 +14,7 @@ export class SystemModuleCostmapDetailsMapComponent {
   @Input() data?: Costmap2D;
   /** PGM 二进制 */
   @Input() binary?: ArrayBuffer;
-  /** 没有地理配准：允许拖拽点位手柄来摆放图片 */
+  /** 允许拖拽点位手柄来摆放图片（本地新建 / 编辑已有地图时打开） */
   @Input() adjustable = false;
   /** 初始视野：沿用管理页地图的中心点和缩放 */
   @Input() viewport?: { center: [number, number]; zoom: number };

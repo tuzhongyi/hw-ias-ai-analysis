@@ -1,3 +1,4 @@
+import { VideoConfig } from '../../data-core/requests/services/config/video.config';
 import { Duration } from '../../tools/date-time-tool/duration.model';
 
 export enum PlayerState {
@@ -146,7 +147,7 @@ export class VideoModel {
     }
   }
 
-  toString(stream?: StreamType) {
+  toString(stream?: StreamType, config?: VideoConfig) {
     if (stream) {
       this.stream = stream;
     }
@@ -159,8 +160,12 @@ export class VideoModel {
       this.port = parseInt(location.port || '443');
       this.host = location.hostname;
       if (this.host == '127.0.0.1' && this.port == 9000) {
-        this.host = 'garbage01.51hws.cn';
-        this.port = 5443;
+        // 本地 https 调试时换成视频服务器，地址取 video.json 的 server.https
+        let server = config?.server?.https;
+        if (server) {
+          this.host = server.host;
+          this.port = server.port;
+        }
       }
     }
     let url = `${protocol}://${this.host}:${this.port}/ws/video/howellps/${this.mode}/${this.deviceId}/${this.slot}/${this.stream}/${this.mode}.mp4`;

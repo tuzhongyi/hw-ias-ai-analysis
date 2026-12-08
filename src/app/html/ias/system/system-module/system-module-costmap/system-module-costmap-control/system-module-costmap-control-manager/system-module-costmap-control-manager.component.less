@@ -1,32 +1,110 @@
-.system-module-costmap-control-manager {
+@gap: 10px;
+
+/* 宿主撑满窗口内容，组件根容器跟着铺满 */
+:host {
+  display: block;
   width: 100%;
   height: 100%;
-  position: relative;
+}
+
+.system-module-costmap-control-manager {
+  /*
+   * 以自身为尺寸容器，用 cqw / cqh 纯 CSS 算布局：
+   * 主画面永远上下撑满；宽度尽量按 16:9，放不下就让出右边栏最小宽度（270px），
+   * 这时主画面宽高比就不是 16:9 了（视频会按盒子留边，可以接受）
+   */
+  container-type: size;
+
+  /* 用 ~"" 原样输出：LESS 会把 min() 当自己的函数算掉 */
+  --main-width: ~'min(calc(100cqh * 16 / 9), calc(100cqw - 270px))';
+  --side-width: clamp(260px, calc(100cqw - var(--main-width) - @gap), 520px);
+
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  gap: @gap;
   overflow: hidden;
   box-sizing: border-box;
 
-  /* 背景：视频 / 地图（先占位） */
-  &-background {
+  /* 左边主画面：panel 边框；状态和控制盘用 grid 叠在媒体上 */
+  &-main {
+    position: relative;
+    flex: 0 0 auto;
+    width: var(--main-width);
+    height: 100%;
+    display: grid;
+    grid-template-columns: 100%;
+    grid-template-rows: 100%;
+
+    /* 地图 / 视频自己撑满边框内的区域，不要 panel 的内边距 */
+    &.panel {
+      padding: 0;
+    }
+  }
+
+  /* 主画面的画面槽：媒体绝对定位的基准 */
+  &-media-wrap {
+    position: relative;
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+  }
+
+  /*
+   * 视频 / 地图：同一个实例在背景和画中画之间切换，必须脱离文档流；
+   * 页面其它元素都用 flex / grid 正常排版
+   */
+  &-media {
     position: absolute;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
     z-index: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(rgba(2, 6, 17, 0.6), rgba(4, 11, 31, 0.8));
-    color: #6f8db3;
-    font-size: 13px;
+    background: #040b1f;
+    overflow: hidden;
+
+    /*
+     * 画中画：盖在右边栏画中画组件（control-pip）的 16:9 卡片体上。
+     * 卡片体位置 = panel 边框 1 + 内边距 15 + 卡片头 26（组件里固定）+ 下间距 15；
+     * 左边再补偿主画面自身的 1px 边框
+     */
+    &.pip {
+      left: calc(100% + 27px);
+      top: 56px;
+      width: calc(var(--side-width) - 32px);
+      height: auto;
+      aspect-ratio: 16 / 9;
+      z-index: 5;
+      cursor: pointer;
+    }
   }
 
-  /* 左上角：连接状态 + 设备状态横向平铺，不加边框 */
+  /*
+   * 切换后的几帧把两块画面都藏起来：
+   * 进主画面的那块内容还是画中画尺寸、会先显示在主画面左上角；
+   * 进画中画的那块可能被合成层晚一帧才搬过去。藏几帧再一起显示
+   */
+  &.switching {
+    .system-module-costmap-control-manager-media {
+      visibility: hidden;
+    }
+  }
+
+  /* 视频 iframe 适配慢：多藏一会儿，避免恢复显示时还没铺满 */
+  &.videoswitching {
+    .system-module-costmap-control-manager-video {
+      visibility: hidden;
+    }
+  }
+
+  /* 地图左上角：连接状态 + 设备状态横向平铺，不加边框 */
   &-status {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: calc(26% + 40px);
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: stretch;
+    margin: 20px;
     z-index: 3;
     display: flex;
     gap: 24px;
@@ -67,61 +145,41 @@
     }
   }
 
-  /* 右上角：画中画 + 速度设置 */
-  &-right {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 26%;
+  /* 左右控制盘：铺满主画面 */
+  &-controls {
+    grid-area: 1 / 1;
     z-index: 3;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    pointer-events: none;
   }
 
-  &-pip {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid #2d76ce;
-    background: rgba(4, 11, 31, 0.65);
-    color: #6f8db3;
-    font-size: 13px;
-    cursor: pointer;
-    box-sizing: border-box;
-    user-select: none;
-  }
-
-  &-speeds {
+  /* 右边栏：上面画中画，下面是设置 */
+  &-side {
+    flex: 0 0 auto;
+    align-self: stretch;
+    width: var(--side-width);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: @gap;
+    min-height: 0;
+  }
 
-    label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      color: #a9c7e8;
-      font-size: 12px;
-      text-shadow: 0 0 4px rgba(0, 0, 0, 0.85);
+  /* 设置区：卡片多了可以滚动 */
+  &-settings {
+    flex-grow: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: @gap;
+    padding-right: 2px;
 
-      span {
-        flex-shrink: 0;
-        width: 44px;
-      }
-
-      input {
-        flex-grow: 1;
-        min-width: 0;
-        height: 30px;
-        padding: 0 6px;
-        font-size: 13px;
-      }
+    /* 最下面的「按键设置」撑满剩余高度 */
+    ias-system-module-costmap-control-setting {
+      flex-grow: 1;
+      min-height: 0;
     }
   }
+
 }
 
 /* 与全局 :where(.root-router) 配套：组件样式到位后再显示，避免切页时先出排版 */

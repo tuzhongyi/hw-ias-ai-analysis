@@ -7,7 +7,10 @@ import { GeoCostmapLocal } from '../../../../../../common/tools/geo-tool/geo-cos
 import { GeoTool } from '../../../../../../common/tools/geo-tool/geo.tool';
 import { LastResortTool } from '../../../../../../common/tools/last-resort-tool/last-resort.tool';
 import { PromiseValue } from '../../../../../../common/view-models/value.promise';
-import { Costmap2DMapPoint } from '../../costmap.model';
+import {
+  Costmap2DMapPoint,
+  Costmap2DMapPointInfo,
+} from '../../costmap.model';
 import { CostmapPathTool } from '../../path.tool';
 import { PGMPixels } from '../../pgm.tool';
 import {
@@ -24,6 +27,8 @@ export class CostmapMapAMapController {
   private container?: string;
 
   private map = new PromiseValue<AMap.Map>();
+  /** 同步保存一份地图实例：悬停信息窗要在事件里直接开 */
+  private amap?: AMap.Map;
   private image = new PromiseValue<CostmapMapAMapImageController>();
   private point = new PromiseValue<CostmapMapAMapPointController>();
   private last = new LastResortTool();
@@ -125,6 +130,13 @@ export class CostmapMapAMapController {
   pointdragmove?: (point: Costmap2DMapPoint, position: [number, number]) => void;
   /** 拖动途径点箭头，回传点位和新朝向（度） */
   pointrotate?: (point: Costmap2DMapPoint, course: number) => void;
+  /**
+   * 点位悬停信息窗的内容生成器：由上层注入。
+   * 返回内容才弹信息窗（比如只给带 data 的点位配），不传或返回空就不弹
+   */
+  pointinfo?: (
+    point: Costmap2DMapPoint,
+  ) => Costmap2DMapPointInfo | undefined;
   /** 视野变化（拖动 / 缩放地图后），回传中心点和缩放 */
   viewchange?: (view: {
     center: [number, number];
@@ -146,6 +158,7 @@ export class CostmapMapAMapController {
       .then((map) => {
         map.setZoom(17);
         this.map.set(map);
+        this.amap = map;
         this.image.set(new CostmapMapAMapImageController(map));
         let point = new CostmapMapAMapPointController(map);
         point.click = (x) => this.pointclick?.(x);
@@ -153,9 +166,12 @@ export class CostmapMapAMapController {
         point.dragend = (x, position) => this.pointdrag?.(x, position);
         point.dragmove = (x, position) => this.pointdragmove?.(x, position);
         point.rotate = (x, course) => this.pointrotate?.(x, course);
+        point.over = (x) => this.over(x);
+        point.out = () => this.out();
         // 和点击加点用同一套判断：只能落在 PGM 空地上（Negate 时黑白含义反转）
         point.free = (position) => this.free(position);
         this.point.set(point);
+        this.observe(map);
         // 地图资源（瓦片）加载完之前调 setBounds 会被静默丢掉
         map.on('complete', () => {
           this.completed = true;
@@ -205,6 +221,124 @@ export class CostmapMapAMapController {
       .catch((e) => {
         console.error('[costmap] 地图初始化失败', e);
       });
+  }
+
+  /** 地图容器尺寸监听：画中画在主画面 / 卡片之间切换时容器会变 */
+  private resizeobserver?: ResizeObserver;
+
+  /**
+   * 容器尺寸变了（画中画在主画面 / 卡片之间搬、窗口缩放等）：
+   * AMap 靠容器里一个隐藏 iframe 的 onresize 监听尺寸，容器被搬动时
+   * iframe 会重载、监听要等加载完才挂上，这里主动把它叫醒并重画 PGM 图层
+   */
+  private observe(map: AMap.Map) {
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    this.resizeobserver?.disconnect();
+    this.resizeobserver = new ResizeObserver(() => this.nudge(map));
+    this.resizeobserver.observe(map.getContainer());
+  }
+
+  /** 叫醒 AMap 的尺寸监听：iframe 可能还在重载，失败就过一会再试 */
+  private nudge(map: AMap.Map, attempt = 0) {
+    if (!this.resizeobserver) {
+      return;
+    }
+    let container = map.getContainer();
+    let iframe = container.querySelector('iframe');
+    let window_ = iframe?.contentWindow as any;
+    let onresize: undefined | (() => void) = window_?.onresize;
+    if (typeof onresize === 'function') {
+      // AMap 重算尺寸后是把旧画面按左上角对齐的，这里把原来的中心再摆回新容器的中间
+      let center = map.getCenter();
+      let zoom = map.getZoom();
+      onresize();
+      if (center) {
+        map.setZoomAndCenter(zoom, center);
+      }
+      if (this.image.existed) {
+        this.image.get().then((x) => x.refresh());
+      }
+      return;
+    }
+    if (attempt < 10) {
+      window.setTimeout(() => this.nudge(map, attempt + 1), 50);
+    }
+  }
+
+  /** 悬停信息窗：内容由上层生成，鼠标移到窗里时保持打开 */
+  private info?: AMap.InfoWindow;
+  private infodestroy?: () => void;
+  /** 鼠标离开点位后延迟关窗，给「移到信息窗里」留一点时间 */
+  private infotimer?: number;
+
+  private over(point: Costmap2DMapPoint) {
+    let builder = this.pointinfo;
+    if (!builder || !this.amap) {
+      return;
+    }
+    let built = builder(point);
+    if (!built) {
+      return;
+    }
+    this.cancelclose();
+    this.closeinfo();
+    this.infodestroy = built.destroy;
+    // 鼠标进到信息窗里就别关：里面还有行为详情可以点
+    built.content.addEventListener('mouseenter', () => this.cancelclose());
+    built.content.addEventListener('mouseleave', () => this.scheduleclose());
+
+    let info = this.info;
+    if (!info) {
+      info = new AMap.InfoWindow({
+        isCustom: true,
+        anchor: 'bottom-center',
+        autoMove: false,
+        // 途径点箭头顶端大约在点位上方 26px，信息窗再往上让开一点
+        offset: new AMap.Pixel(0, -36),
+      });
+      this.info = info;
+    }
+    info.setContent(built.content);
+    info.open(this.amap, point.position);
+  }
+
+  private out() {
+    this.scheduleclose();
+  }
+
+  private scheduleclose() {
+    this.cancelclose();
+    this.infotimer = window.setTimeout(() => {
+      this.infotimer = undefined;
+      this.closeinfo();
+    }, 200);
+  }
+
+  private cancelclose() {
+    if (this.infotimer != undefined) {
+      clearTimeout(this.infotimer);
+      this.infotimer = undefined;
+    }
+  }
+
+  /** 关窗并销毁动态生成的内容组件 */
+  private closeinfo() {
+    this.cancelclose();
+    if (this.info) {
+      this.info.close();
+    }
+    let destroy = this.infodestroy;
+    this.infodestroy = undefined;
+    destroy?.();
+  }
+
+  /** 把镜头移到指定经纬度（不传缩放就保持当前级别） */
+  moveto(position: [number, number], zoom?: number) {
+    this.map.get().then((map) => {
+      map.setZoomAndCenter(zoom ?? map.getZoom(), position);
+    });
   }
 
   /** 有人接管视野 → 城市兜底作废 */
@@ -266,7 +400,35 @@ export class CostmapMapAMapController {
       window.requestAnimationFrame(() => this.fit(map, bounds, attempt + 1));
       return;
     }
-    map.setBounds(bounds, true, [60, 60, 60, 60]);
+
+    let [west, south, east, north] = bounds;
+    let center: [number, number] = [(west + east) / 2, (south + north) / 2];
+    let width = (container?.clientWidth ?? 0) - 80;
+    let height = (container?.clientHeight ?? 0) - 80;
+    if (width <= 0 || height <= 0) {
+      map.setBounds(bounds, true, [40, 40, 40, 40]);
+      return;
+    }
+
+    // 自己按 Web Mercator 算缩放：setBounds 在很小的图上给的级别不够，
+    // 房子大小的 PGM 会显得镜头很远
+    let world = (lng: number, lat: number) => {
+      let x = ((lng + 180) / 360) * 256;
+      let sin = Math.sin((lat * Math.PI) / 180);
+      let y = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * 256;
+      return { x, y };
+    };
+    let a = world(west, south);
+    let b = world(east, north);
+    let spanx = Math.max(Math.abs(b.x - a.x), 1e-9);
+    let spany = Math.max(Math.abs(b.y - a.y), 1e-9);
+    let zoom = Math.min(
+      Math.log2(width / spanx),
+      Math.log2(height / spany),
+    );
+    // 地图允许 3~26 级（AMapHelper 里的 zooms）
+    zoom = Math.max(3, Math.min(26, zoom));
+    map.setZoomAndCenter(zoom, center);
   }
 
   /**
@@ -288,6 +450,7 @@ export class CostmapMapAMapController {
     this.overlay = point;
     this.overlays = overlays;
     this.clear_polyline();
+    this.closeinfo();
 
     try {
       // 路由切换进来时容器可能还是 0×0，等它量出尺寸再挂图层、定视野
@@ -363,6 +526,8 @@ export class CostmapMapAMapController {
     if (!same) {
       this.clear_polyline();
     }
+    // 点位重建了，旧的信息窗内容已经对不上了
+    this.closeinfo();
     points.load(this.points());
   }
 
@@ -542,10 +707,13 @@ export class CostmapMapAMapController {
   }
 
   destroy() {
+    this.resizeobserver?.disconnect();
+    this.resizeobserver = undefined;
     if (!this.map.existed) return;
     this.map.get().then(async (map) => {
       // 图片、点位控制器只拿到了这张 map，先让它俩摘掉图层再销毁地图
       this.clear_polyline();
+      this.closeinfo();
       let image = await this.image.get();
       image.clear();
       let point = await this.point.get();

@@ -1,28 +1,46 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
+  EventEmitter,
   Input,
   OnChanges,
   OnDestroy,
+  Output,
   SimpleChanges,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Ros2ControlCommandType } from '../../../../../../../common/data-core/models/arm/ros2/control/ros2-control-command-type.enum';
-import { Ros2ControlFrame } from '../../../../../../../common/data-core/models/arm/ros2/control/ros2-control-frame.model';
+import { VideoPlayerContainerComponent } from '../../../../../../../common/components/video-player-container/video-player-container.component';
+import { MobileDevice } from '../../../../../../../common/data-core/models/arm/mobile-device/mobile-device.model';
 import { Ros2ControlTwist } from '../../../../../../../common/data-core/models/arm/ros2/control/ros2-control-twist.model';
 import { Costmap2D } from '../../../../../../../common/data-core/models/arm/ros2/costmap-2d.model';
 import { SystemModuleCostmapControlBusiness } from '../business/system-module-costmap-control.business';
+import { SystemModuleCostmapControlDeviceComponent } from '../system-module-costmap-control-device/system-module-costmap-control-device.component';
+import { SystemModuleCostmapControlMapComponent } from '../system-module-costmap-control-map/system-module-costmap-control-map.component';
+import { SystemModuleCostmapControlPipComponent } from '../system-module-costmap-control-pip/system-module-costmap-control-pip.component';
+import { SystemModuleCostmapControlSettingComponent } from '../system-module-costmap-control-setting/system-module-costmap-control-setting.component';
+import { SystemModuleCostmapControlSpeedComponent } from '../system-module-costmap-control-speed/system-module-costmap-control-speed.component';
 import { SystemModuleCostmapControllerComponent } from '../system-module-costmap-controller/system-module-costmap-controller.component';
-
-type ConnectionState = 'closed' | 'connecting' | 'open' | 'error';
+import { SystemModuleCostmapControlConnectionController } from './controllers/system-module-costmap-control-connection.controller';
+import { SystemModuleCostmapControlMediaController } from './controllers/system-module-costmap-control-media.controller';
+import { SystemModuleCostmapControlPositionController } from './controllers/system-module-costmap-control-position.controller';
+import { SystemModuleCostmapControlVideoController } from './controllers/system-module-costmap-control-video.controller';
 
 /**
  * 代价地图远程控制（协议 2.5.3 Ros2/Controls）：
- * 背景视频 / 画中画地图先占位，当前实现键盘控制和设备状态（状态字段协议未定义，先展示原始数据）
+ * 视频 / 地图双画面 + 键盘 / 按键遥控。
+ * 连接、状态、设备位置、镜头、画面摆放分别放在 controllers 下的控制器里
  */
 @Component({
   selector: 'ias-system-module-costmap-control-manager',
-  imports: [CommonModule, FormsModule, SystemModuleCostmapControllerComponent],
+  imports: [
+    CommonModule,
+    VideoPlayerContainerComponent,
+    SystemModuleCostmapControlMapComponent,
+    SystemModuleCostmapControlPipComponent,
+    SystemModuleCostmapControlDeviceComponent,
+    SystemModuleCostmapControlSpeedComponent,
+    SystemModuleCostmapControlSettingComponent,
+    SystemModuleCostmapControllerComponent,
+  ],
   templateUrl: './system-module-costmap-control-manager.component.html',
   styleUrl: './system-module-costmap-control-manager.component.less',
 })
@@ -31,22 +49,23 @@ export class SystemModuleCostmapControlManagerComponent
 {
   /** 要控制的代价地图 */
   @Input() data?: Costmap2D;
-  /** 当前选择的设备（在窗口标题栏里选） */
+  /** 当前选择的设备（在右边设置里选） */
   @Input() deviceid?: string;
+  /** 可选的执行设备（代价地图绑定的设备） */
+  @Input() devices: MobileDevice[] = [];
+  /** 切换设备：抛给外面重新连接 */
+  @Output() deviceidChange = new EventEmitter<string>();
 
-  constructor(private business: SystemModuleCostmapControlBusiness) {}
+  constructor(public business: SystemModuleCostmapControlBusiness) {}
 
-  connection: ConnectionState = 'closed';
-
-  /** 三类状态查询的最新响应 */
-  status = {
-    sport: undefined as Ros2ControlFrame | undefined,
-    system: undefined as Ros2ControlFrame | undefined,
-    power: undefined as Ros2ControlFrame | undefined,
-  };
-
-  /** 视频和地图是否互换：false 时背景视频、画中画地图 */
-  swapped = false;
+  /** 远程连接 + 设备状态 */
+  readonly connection = new SystemModuleCostmapControlConnectionController(this);
+  /** 设备位置 + 镜头跟随 */
+  readonly position = new SystemModuleCostmapControlPositionController(this);
+  /** 视频 / 地图在主画面和画中画之间摆放 */
+  readonly media = new SystemModuleCostmapControlMediaController(this);
+  /** 视频参数 */
+  readonly video = new SystemModuleCostmapControlVideoController(this);
 
   /** 控制速度 */
   speed = {
@@ -55,10 +74,21 @@ export class SystemModuleCostmapControlManagerComponent
     angular: 0.8,
   };
 
+  /** 控制设置 */
+  setting = {
+    /** 左右快捷键互换（A/D、←/→） */
+    swap: false,
+    /** 单次发送：按一下发一次，松手不停；关掉就是按住连发 */
+    singleshot: false,
+    /** 跟随设备：设备位置变化时镜头跟着走 */
+    follow: false,
+  };
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['deviceid']) {
-      this.reset();
-      this.connect();
+      this.video.set();
+      this.connection.reset();
+      this.connection.connect();
     }
   }
 
@@ -66,80 +96,28 @@ export class SystemModuleCostmapControlManagerComponent
     this.business.disconnect();
   }
 
-  get connectiontext() {
-    switch (this.connection) {
-      case 'connecting':
-        return '连接中…';
-      case 'open':
-        return '已连接';
-      case 'error':
-        return '连接失败';
-      default:
-        return '未连接';
-    }
-  }
-
-  get statusitems() {
-    return [
-      { name: '运动状态', frame: this.status.sport },
-      { name: '系统状态', frame: this.status.system },
-      { name: '电量状态', frame: this.status.power },
-    ];
-  }
-
   on = {
     move: (twist: Ros2ControlTwist) => {
       this.business.move(twist);
     },
-    /** 点画中画：视频和地图互换 */
+    /** 设置里换设备：抛给外面，输入变了会重新连接 */
+    device: (id: string) => {
+      this.deviceidChange.emit(id);
+    },
+    /** 视频和地图互换 */
     swap: () => {
-      this.swapped = !this.swapped;
+      this.media.swap();
+    },
+    /** 跟随模式开关 */
+    follow: (enabled: boolean) => {
+      this.position.follow(enabled);
+    },
+    press: (e: MouseEvent) => {
+      this.media.press(e);
+    },
+    /** 地图在画中画时：原地点击才切换，拖动地图不切 */
+    release: (e: MouseEvent) => {
+      this.media.release(e);
     },
   };
-
-  private reset() {
-    this.status = {
-      sport: undefined,
-      system: undefined,
-      power: undefined,
-    };
-  }
-
-  private connect() {
-    if (!this.deviceid) {
-      this.business.disconnect();
-      this.connection = 'closed';
-      return;
-    }
-    this.connection = 'connecting';
-
-    this.business.on.open = () => {
-      this.connection = 'open';
-    };
-    this.business.on.close = () => {
-      this.connection = 'closed';
-    };
-    this.business.on.error = () => {
-      this.connection = 'error';
-    };
-    this.business.on.message = (frame) => this.receive(frame);
-
-    this.business.connect(this.deviceid);
-  }
-
-  private receive(frame: Ros2ControlFrame) {
-    switch (frame.command) {
-      case Ros2ControlCommandType.GetSportStatus:
-        this.status.sport = frame;
-        break;
-      case Ros2ControlCommandType.GetSystemStatus:
-        this.status.system = frame;
-        break;
-      case Ros2ControlCommandType.GetPowerStatus:
-        this.status.power = frame;
-        break;
-      default:
-        break;
-    }
-  }
 }

@@ -1,0 +1,72 @@
+:host {
+  display: block;
+  flex-shrink: 0;
+}
+
+.system-module-costmap-control-pip {
+  /*
+   * 卡片头固定 26px：控制页 .media.pip 的位置按
+   * 「panel 边框 1 + 内边距 15 + 卡片头 26 + 下间距 15」推算，改这里要同步那边
+   */
+  .panel-head {
+    height: 26px;
+  }
+
+  .panel-title {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  /* 卡片头的操作按钮：跟随 + 切换（不要外框） */
+  &-operation {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &-swap,
+  &-follow {
+    padding: 0;
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ddf4ff;
+    cursor: pointer;
+
+    i {
+      font-size: 18px;
+    }
+
+    &:hover {
+      color: #71acff;
+    }
+  }
+
+  /* 跟随开着时高亮 */
+  &-follow.active {
+    color: #43d39e;
+  }
+
+  /* 卡片体：16:9 占位和点击层用 grid 叠在一起 */
+  &-body {
+    display: grid;
+    grid-template-columns: 100%;
+  }
+
+  &-space,
+  &-click {
+    grid-area: 1 / 1;
+  }
+
+  &-space {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+  }
+
+  &-click {
+    z-index: 5;
+    cursor: pointer;
+  }
+}

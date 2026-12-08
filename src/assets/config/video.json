@@ -12,5 +12,11 @@
   "preview": {
     "stream": 1
   },
-  "videoUrl": "/video/wsplayer/wsplayer.html"
+  "videoUrl": "/video/wsplayer/wsplayer.html",
+  "server": {
+    "https": {
+      "host": "garbage01.51hws.cn",
+      "port": 5443
+    }
+  }
 }

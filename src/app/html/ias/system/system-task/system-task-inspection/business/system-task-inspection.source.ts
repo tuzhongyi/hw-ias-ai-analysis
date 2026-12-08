@@ -11,10 +11,8 @@ export class SystemTaskInspectionSource {
   types: EnumNameValue<number>[] = [];
   /** 途径点行为类型选项 */
   actions: EnumNameValue<number>[] = [];
-  /** 任务状态选项（执行情况用） */
-  states: EnumNameValue<number>[] = [];
-  /** 途径点状态选项（执行情况用） */
-  posestates: EnumNameValue<number>[] = [];
+  /** 途径点行为执行状态选项 */
+  actionstates: EnumNameValue<number>[] = [];
   /** 可选的执行设备 */
   devices: MobileDevice[] = [];
 
@@ -42,14 +40,9 @@ export class SystemTaskInspectionSource {
     this.manager.source.ros2.inspection.task.PoseActionTypes.get().then((x) => {
       this.actions = x;
     });
-    this.manager.source.ros2.inspection.task.InspectionTaskStates.get().then(
+    this.manager.source.ros2.inspection.task.PoseActionStates.get().then(
       (x) => {
-        this.states = x;
-      },
-    );
-    this.manager.source.ros2.inspection.task.InspectionTaskPoseState.get().then(
-      (x) => {
-        this.posestates = x;
+        this.actionstates = x;
       },
     );
     this.service.system.mobile.device.all().then((x) => {

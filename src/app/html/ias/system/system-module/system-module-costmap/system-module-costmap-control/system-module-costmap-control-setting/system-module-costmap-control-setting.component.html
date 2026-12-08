@@ -1,0 +1,47 @@
+<div class="system-module-costmap-control-setting panel">
+  <div class="panel-head">
+    <div class="panel-title">按键设置</div>
+  </div>
+  <div class="panel-body">
+    <div class="forms">
+      <div class="form-item">
+        <div class="form-item-text" text-space-between>快捷键</div>
+        <div class="form-item-value">
+          <label>
+            <input
+              type="checkbox"
+              [ngModel]="swap"
+              (ngModelChange)="swapChange.emit($event)"
+            />
+            <span>左右互换</span>
+          </label>
+        </div>
+      </div>
+      <div class="form-item wrap">
+        <div class="form-item-text" text-space-between>发送方式</div>
+        <div class="form-item-value">
+          <label title="点动：按住时持续发送，松开即停">
+            <input
+              type="radio"
+              name="control-sendmode"
+              [value]="false"
+              [ngModel]="singleshot"
+              (ngModelChange)="singleshotChange.emit($event)"
+            />
+            <span>点动模式</span>
+          </label>
+          <label title="自锁：按一下持续执行，按「回正」才停">
+            <input
+              type="radio"
+              name="control-sendmode"
+              [value]="true"
+              [ngModel]="singleshot"
+              (ngModelChange)="singleshotChange.emit($event)"
+            />
+            <span>自锁模式</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

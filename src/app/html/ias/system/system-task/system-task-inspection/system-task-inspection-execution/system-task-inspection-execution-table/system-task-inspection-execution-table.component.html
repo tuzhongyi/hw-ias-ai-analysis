@@ -1,4 +1,5 @@
 <div class="system-task-inspection-execution-table root-router">
+  <div class="loading" *ngIf="loading"></div>
   <div class="system-task-inspection-execution-table-body table-split">
     <div class="table-split-head">
       <table border="0" cellpadding="0" cellspacing="0">
@@ -30,12 +31,14 @@
             <td class="center">
               <div>{{ index + 1 }}</div>
             </td>
-            <td [title]="item.BeginTime | date: Language.YearMonthDayHHmmss">
-              <div>{{ item.BeginTime | date: Language.YearMonthDayHHmmss }}</div>
-            </td>
-            <td [title]="item.EndTime | date: Language.YearMonthDayHHmmss">
+            <td [title]="item.BeginTime | date: Language.HHmmss">
               <div>
-                {{ (item.EndTime | date: Language.YearMonthDayHHmmss) ?? '-' }}
+                {{ item.BeginTime | date: Language.HHmmss }}
+              </div>
+            </td>
+            <td [title]="item.EndTime | date: Language.HHmmss">
+              <div>
+                {{ (item.EndTime | date: Language.HHmmss) ?? "-" }}
               </div>
             </td>
             <td class="center" [title]="statetext(item)">

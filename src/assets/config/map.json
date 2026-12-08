@@ -1,0 +1,15 @@
+{
+  "code": "467bb37338ea74fe4ccee5c222c382d4",
+  "key": {
+    "web": "934aadcc25bdb5e08929e5087a020448",
+    "js": "46ff88097795e101c9a4df1ecdad2cee"
+  },
+  "style": {
+    "normal": "5438026e1706c96ab7df330747314e6a",
+    "road": "be4678d793744ca76bf7c5b90049fee3"
+  },
+  "plugins": [
+    "AMap.GeoLocation",
+    "AMap.GeometryUtil"
+  ]
+}
