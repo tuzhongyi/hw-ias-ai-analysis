@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { HowellSelectComponent } from '../../../../../../common/components/hw-select/select-control.component';
 import { WindowConfirmComponent } from '../../../../../../common/components/window-confirm/window-confirm.component';
+import { MobileDevice } from '../../../../../../common/data-core/models/arm/mobile-device/mobile-device.model';
 import { Costmap2D } from '../../../../../../common/data-core/models/arm/ros2/costmap-2d.model';
 import { InspectionTaskExecution } from '../../../../../../common/data-core/models/arm/ros2/inspection-task-execution.model';
 import { InspectionTaskPoseExecution } from '../../../../../../common/data-core/models/arm/ros2/inspection-task-pose-execution.model';
@@ -22,6 +23,8 @@ import {
 import { PictureListComponent } from '../../../../share/picture/picture-list/picture-list.component';
 import { WindowComponent } from '../../../../share/window/component/window.component';
 import { SystemMainCardContainerComponent } from '../../../system-main/system-main-card/system-main-card-container/system-main-card-container.component';
+import { SystemModuleCostmapControlBusiness } from '../../../system-module/system-module-costmap/system-module-costmap-control/business/system-module-costmap-control.business';
+import { SystemModuleCostmapControlManagerComponent } from '../../../system-module/system-module-costmap/system-module-costmap-control/system-module-costmap-control-manager/system-module-costmap-control-manager.component';
 import { SystemTaskInspectionBusiness } from '../business/system-task-inspection.business';
 import { SystemTaskInspectionArgs } from '../business/system-task-inspection.model';
 import { SystemTaskInspectionSource } from '../business/system-task-inspection.source';
@@ -43,17 +46,23 @@ import { SystemTaskInspectionManagerWindow } from './system-task-inspection-mana
     SystemTaskInspectionTableComponent,
     SystemTaskInspectionExecutionManagerComponent,
     SystemTaskInspectionDetailsManagerComponent,
+    SystemModuleCostmapControlManagerComponent,
     SystemMainCardContainerComponent,
     HowellSelectComponent,
     PictureListComponent,
   ],
   templateUrl: './system-task-inspection-manager.component.html',
   styleUrl: './system-task-inspection-manager.component.less',
-  providers: [SystemTaskInspectionBusiness, SystemTaskInspectionSource],
+  providers: [
+    SystemTaskInspectionBusiness,
+    SystemTaskInspectionSource,
+    SystemModuleCostmapControlBusiness,
+  ],
 })
 export class SystemTaskInspectionManagerComponent implements OnInit {
   constructor(
     private business: SystemTaskInspectionBusiness,
+    private controlbusiness: SystemModuleCostmapControlBusiness,
     public source: SystemTaskInspectionSource,
     private toastr: ToastrService,
     private tool: ComponentTool,
@@ -68,6 +77,24 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
 
   /** 选中任务后在地图上显示的途径点 */
   points: Costmap2DMapPoint[] = [];
+
+  /** 确认框：按当前动作（删除 / 执行）分派 */
+  confirm = {
+    ok: () => {
+      if (this.window.confirm.action === 'execute') {
+        this.task.table.on.execute.ok();
+      } else {
+        this.task.table.on.delete.ok();
+      }
+    },
+    cancel: () => {
+      if (this.window.confirm.action === 'execute') {
+        this.task.table.on.execute.cancel();
+      } else {
+        this.task.table.on.delete.cancel();
+      }
+    },
+  };
 
   /** 任务列表请求序号：只认最后一次，防止旧结果覆盖新结果 */
   private taskRequest = 0;
@@ -98,6 +125,41 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
     on: {},
   };
 
+  /** 远程控制窗：对当前选中的代价地图做设备控制（和代价地图管理页同一个组件） */
+  control = {
+    /** 可选的执行设备（代价地图绑定的设备） */
+    devices: [] as MobileDevice[],
+    /** 当前选择的设备，切换后控制页会重新连接 */
+    deviceid: undefined as string | undefined,
+    open: () => {
+      let item = this.costmap.selected;
+      if (!item) {
+        return;
+      }
+      this.window.control.data = item;
+      this.window.control.show = true;
+      this.control.load(item);
+    },
+    load: (item: Costmap2D) => {
+      this.control.devices = [];
+      this.control.deviceid = undefined;
+      this.controlbusiness.devices().then((x) => {
+        let ids = item.MobileDeviceIds ?? [];
+        this.control.devices = x.filter((d) => ids.includes(d.Id));
+        this.control.deviceid = this.control.devices[0]?.Id;
+      });
+    },
+    select: (id: string) => {
+      this.control.deviceid = id;
+    },
+    close: () => {
+      this.window.control.show = false;
+      this.window.control.data = undefined;
+      this.control.devices = [];
+      this.control.deviceid = undefined;
+    },
+  };
+
   task = {
     /** 任务列表：筛选条件和选中项都挂在 table 上 */
     table: {
@@ -105,8 +167,11 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
       datas: [] as InspectionTask[],
       selected: undefined as InspectionTask | undefined,
 
-      /** 任务列表面板：默认显示，「查找」用来刷新，点关闭可以收起 */
-      show: true,
+      /**
+       * 任务列表面板：默认隐藏，选好代价地图（包括自动选中唯一一张）后滑入；
+       * 「查找」用来刷新，点关闭可以收起
+       */
+      show: false,
 
       to: {
         load: async () => {
@@ -149,6 +214,7 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
         /** 删除任务：先弹框确认 */
         delete: {
           confirm: (item: InspectionTask) => {
+            this.window.confirm.action = 'delete';
             this.window.confirm.data = item;
             this.window.confirm.show = true;
           },
@@ -170,6 +236,33 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
             } catch (e) {
               console.error('[inspection] 任务删除失败', e);
               this.toastr.error('删除失败');
+            }
+          },
+          cancel: () => {
+            this.window.confirm.show = false;
+            this.window.confirm.data = undefined;
+          },
+        },
+        /** 执行任务：先弹框确认，确认后调执行接口 */
+        execute: {
+          confirm: (item: InspectionTask) => {
+            this.window.confirm.action = 'execute';
+            this.window.confirm.data = item;
+            this.window.confirm.show = true;
+          },
+          ok: async () => {
+            let item = this.window.confirm.data;
+            if (!item) {
+              return;
+            }
+            try {
+              await this.business.execute(item.Id);
+              this.window.confirm.show = false;
+              this.window.confirm.data = undefined;
+              this.toastr.success('任务开始执行');
+            } catch (e) {
+              console.error('[inspection] 任务执行失败', e);
+              this.toastr.error('执行失败');
             }
           },
           cancel: () => {
@@ -330,6 +423,8 @@ export class SystemTaskInspectionManagerComponent implements OnInit {
   protected async load() {
     this.costmap.selected = undefined;
     this.costmap.binary = undefined;
+    // 换代价地图：控制窗连的是旧图，一起关掉
+    this.control.close();
     this.task.details.to.close();
     this.task.execution.to.close();
     this.task.table.datas = [];

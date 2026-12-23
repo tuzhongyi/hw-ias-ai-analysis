@@ -97,6 +97,9 @@
     gap: 2px;
     border: 1px solid #2d76ce;
     background: rgba(4, 11, 31, 0.55);
+    /* 和画中画一样用毛玻璃背景 */
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     color: #a9c7e8;
     cursor: pointer;
     box-sizing: border-box;
@@ -119,6 +122,50 @@
     }
   }
 
+  /* 游戏手柄那种摇杆：圆形底盘 + 可以推的球 */
+  .stick {
+    position: relative;
+    width: 108px;
+    height: 108px;
+    border-radius: 50%;
+    border: 1px solid #2d76ce;
+    background: radial-gradient(
+      circle at 50% 50%,
+      rgba(4, 11, 31, 0.35),
+      rgba(4, 11, 31, 0.75)
+    );
+    box-sizing: border-box;
+    touch-action: none;
+    user-select: none;
+    pointer-events: auto;
+
+    &.disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(45, 118, 206, 0.75);
+      border: 1px solid #71acff;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.45);
+      transform: translate(-50%, -50%);
+      transition: transform 0.06s linear;
+      box-sizing: border-box;
+    }
+  }
+
+  /* 摇杆模式的右盘：转向摇杆（上下推触发回正 / 掉头） */
+  .joystick-turn {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
 }
 
 /* 与全局 :where(.root-router) 配套：组件样式到位后再显示，避免切页时先出排版 */

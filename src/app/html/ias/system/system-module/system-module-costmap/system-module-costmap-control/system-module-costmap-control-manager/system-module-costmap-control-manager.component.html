@@ -2,6 +2,8 @@
   class="system-module-costmap-control-manager root-router"
   [class.switching]="media.switching"
   [class.videoswitching]="media.videoswitching"
+  [class.fullscreen]="media.full"
+  [class.locked]="media.locked"
 >
   <!-- 左边主画面：panel 边框，地图 / 视频和状态、控制盘叠在同一块里 -->
   <div class="system-module-costmap-control-manager-main panel">
@@ -10,6 +12,7 @@
         class="system-module-costmap-control-manager-media system-module-costmap-control-manager-video"
         [class.pip]="media.swapped"
         [args]="video.args"
+        (click)="on.videoswap()"
       ></howell-video-player-container>
 
       <ias-system-module-costmap-control-map
@@ -41,15 +44,79 @@
       </div>
     </div>
 
+    <!-- 右上角：跟随（主画面是地图时才有） + 全屏 / 还原 -->
+    <div class="system-module-costmap-control-manager-actions">
+      <button
+        *ngIf="media.swapped"
+        class="system-module-costmap-control-manager-follow"
+        [class.active]="setting.follow"
+        [title]="setting.follow ? '取消跟随设备' : '跟随设备'"
+        (click)="on.follow(!setting.follow)"
+      >
+        <i class="mdi mdi-crosshairs-gps"></i>
+      </button>
+      <!-- 全屏且画中画隐藏时：显示画中画（画中画图标：大窗 + 箭头 + 右下小窗） -->
+      <button
+        *ngIf="media.full && !media.locked"
+        class="system-module-costmap-control-manager-pipshow"
+        title="显示画中画"
+        (click)="on.locked(true)"
+      >
+        <svg
+          class="system-module-costmap-control-manager-pipshow-icon"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <rect
+            x="2.75"
+            y="2.75"
+            width="14.5"
+            height="14.5"
+            rx="3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
+          <path
+            d="M7.6 7.6 L11.6 11.6 M11.6 11.6 V8.6 M11.6 11.6 H8.6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <rect
+            x="12.6"
+            y="12.6"
+            width="8.65"
+            height="8.65"
+            rx="2.2"
+            fill="currentColor"
+          />
+        </svg>
+      </button>
+      <button
+        class="system-module-costmap-control-manager-fullscreen"
+        [title]="media.full ? '还原' : '全屏'"
+        (click)="on.full()"
+      >
+        <i
+          class="mdi"
+          [ngClass]="media.full ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'"
+        ></i>
+      </button>
+    </div>
+
     <!-- 地图上的左右控制盘 -->
     <div class="system-module-costmap-control-manager-controls">
       <ias-system-module-costmap-controller
-        [disabled]="connection.state != 'open'"
+        [disabled]="!test && connection.state != 'open'"
         [linear]="speed.linear"
         [strafe]="speed.strafe"
         [angular]="speed.angular"
         [swap]="setting.swap"
         [singleshot]="setting.singleshot"
+        [joystick]="setting.joystick"
         (move)="on.move($event)"
       ></ias-system-module-costmap-controller>
     </div>
@@ -61,7 +128,11 @@
       [title]="media.swapped ? '视频预览' : '地图位置'"
       [follow]="setting.follow"
       [clickable]="media.swapped"
+      [locked]="media.locked"
+      [glass]="media.full && media.locked"
+      [full]="media.full"
       (followChange)="on.follow($event)"
+      (lockedChange)="on.locked($event)"
       (swap)="on.swap()"
     ></ias-system-module-costmap-control-pip>
 
@@ -69,7 +140,10 @@
       <ias-system-module-costmap-control-device
         [devices]="devices"
         [deviceid]="deviceid"
+        [channels]="video.channels"
+        [channel]="video.channel"
         (deviceidChange)="on.device($event)"
+        (channelChange)="on.channel($event)"
       ></ias-system-module-costmap-control-device>
 
       <ias-system-module-costmap-control-speed
@@ -81,6 +155,8 @@
       <ias-system-module-costmap-control-setting
         [(swap)]="setting.swap"
         [(singleshot)]="setting.singleshot"
+        [joystick]="setting.joystick"
+        (joystickChange)="setting.joystick = $event"
       ></ias-system-module-costmap-control-setting>
     </div>
   </div>

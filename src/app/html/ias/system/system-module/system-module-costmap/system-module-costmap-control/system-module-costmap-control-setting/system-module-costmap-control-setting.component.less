@@ -2,9 +2,10 @@
   display: block;
 }
 
-/* 由外面的设置区 flex 拉到剩余高度，panel 跟着撑满 */
+/* 由外面的设置区 flex 拉到剩余高度；内容多了保持内容高度，不压扁、不遮挡 */
 .system-module-costmap-control-setting.panel {
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: auto;
   box-sizing: border-box;
 }
 
@@ -14,20 +15,13 @@
 
 .form {
   &s {
-    flex-direction: column;
+    flex-wrap: wrap;
+    gap: 10px;
   }
 
   &-item {
-    &.wrap {
-      align-items: flex-start;
-
-
-
-      .form-item-text {
-        height: 22px;
-      }
-
-    }
+    width: calc((100% - 10px) * 0.5);
+    gap: 10px;
 
     &-text {
       width: 64px;
@@ -42,6 +36,7 @@
       width: calc(100% - 64px);
 
       label {
+        width: 90px;
         display: flex;
         align-items: center;
         gap: 6px;

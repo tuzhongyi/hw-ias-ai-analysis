@@ -1,6 +1,11 @@
-<div class="system-module-costmap-controller root-router" [class.swap]="swap">
+<div
+  class="system-module-costmap-controller root-router"
+  [class.swap]="swap"
+  [class.joystick]="joystick"
+>
   <div class="group move">
-    <div class="pad">
+    <!-- 按键样式 -->
+    <div class="pad" *ngIf="!joystick">
       <div
         class="button forward"
         [title]="'前进（' + keys.forward + '）'"
@@ -50,14 +55,29 @@
         <i class="mdi mdi-arrow-right-bold"></i>
       </div>
     </div>
+
+    <!-- 摇杆样式：前后 + 横移 -->
+    <div
+      class="stick"
+      *ngIf="joystick"
+      [class.disabled]="disabled"
+      (pointerdown)="on.dragstart('move', $event)"
+      (pointermove)="on.dragover($event)"
+      (pointerup)="on.dragend($event)"
+      (pointercancel)="on.dragend($event)"
+    >
+      <div class="knob" [style.transform]="knobs.move"></div>
+    </div>
   </div>
 
   <div class="group turn">
-    <div class="pad">
+    <!-- 按键样式 -->
+    <div class="pad" *ngIf="!joystick">
       <!-- 前：回正（发一次 0 速度） -->
       <div
         class="button recenter"
         [title]="'回正（' + keys.recenter + '）'"
+        [class.active]="reacting.recenter"
         [class.disabled]="disabled"
         (pointerdown)="on.recenter($event)"
       >
@@ -79,6 +99,7 @@
       <div
         class="button uturn"
         [title]="'掉头（' + keys.uturn + '）'"
+        [class.active]="reacting.uturn"
         [class.disabled]="disabled"
         (pointerdown)="on.uturn($event)"
       >
@@ -95,6 +116,20 @@
         (pointercancel)="on.up('turnright', $event)"
       >
         <i class="mdi mdi-rotate-right"></i>
+      </div>
+    </div>
+
+    <!-- 摇杆样式：左右转；上推 = 回正、下推 = 掉头 -->
+    <div class="joystick-turn" *ngIf="joystick">
+      <div
+        class="stick"
+        [class.disabled]="disabled"
+        (pointerdown)="on.dragstart('turn', $event)"
+        (pointermove)="on.dragover($event)"
+        (pointerup)="on.dragend($event)"
+        (pointercancel)="on.dragend($event)"
+      >
+        <div class="knob" [style.transform]="knobs.turn"></div>
       </div>
     </div>
   </div>

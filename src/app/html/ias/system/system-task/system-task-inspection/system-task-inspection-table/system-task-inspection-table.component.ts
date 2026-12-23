@@ -17,11 +17,12 @@ export class SystemTaskInspectionTableComponent {
   @Output() selectedChange = new EventEmitter<InspectionTask | undefined>();
   @Output() modify = new EventEmitter<InspectionTask>();
   @Output() delete = new EventEmitter<InspectionTask>();
+  @Output() execute = new EventEmitter<InspectionTask>();
   @Output() execution = new EventEmitter<InspectionTask>();
 
   constructor(private source: SystemTaskInspectionSource) {}
 
-  widths = ['65px', 'auto', '120px', '70px', '90px'];
+  widths = ['65px', 'auto', '100px', '120px'];
 
   /** 任务类型显示名，枚举还没取回来时先显示值 */
   typename(item: InspectionTask) {
@@ -43,6 +44,11 @@ export class SystemTaskInspectionTableComponent {
   ondelete(item: InspectionTask, e: Event) {
     e.stopPropagation();
     this.delete.emit(item);
+  }
+
+  onexecute(item: InspectionTask, e: Event) {
+    e.stopPropagation();
+    this.execute.emit(item);
   }
 
   onexecution(item: InspectionTask, e: Event) {

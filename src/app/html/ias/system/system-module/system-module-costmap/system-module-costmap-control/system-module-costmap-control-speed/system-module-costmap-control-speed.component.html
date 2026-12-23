@@ -1,4 +1,4 @@
-<div class="system-module-costmap-control-speed panel">
+<div class="system-module-costmap-control-speed panel panel-flex">
   <div class="panel-head">
     <div class="panel-title">参数设置</div>
   </div>
@@ -14,7 +14,7 @@
             [ngModel]="linear"
             (ngModelChange)="linearChange.emit($event)"
           />
-          <i>m/s</i>
+          <i class="text">米/秒</i>
         </div>
       </div>
       <div class="form-item">
@@ -27,7 +27,7 @@
             [ngModel]="strafe"
             (ngModelChange)="strafeChange.emit($event)"
           />
-          <i>m/s</i>
+          <i class="text">米/秒</i>
         </div>
       </div>
       <div class="form-item">
@@ -40,7 +40,7 @@
             [ngModel]="angular"
             (ngModelChange)="angularChange.emit($event)"
           />
-          <i>rad/s</i>
+          <i class="text">弧度/秒</i>
         </div>
       </div>
     </div>

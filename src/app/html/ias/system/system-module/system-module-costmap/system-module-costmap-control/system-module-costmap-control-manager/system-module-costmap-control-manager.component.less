@@ -26,6 +26,8 @@
   gap: @gap;
   overflow: hidden;
   box-sizing: border-box;
+  /* 全屏时右边栏改成绝对定位，以根容器为基准 */
+  position: relative;
 
   /* 左边主画面：panel 边框；状态和控制盘用 grid 叠在媒体上 */
   &-main {
@@ -72,7 +74,8 @@
      */
     &.pip {
       left: calc(100% + 27px);
-      top: 56px;
+      /* 卡片体顶部：panel 边框 1 + 内边距 15 + 卡片头 18 + panel-flex 间距 10，再扣主画面 1px 边框 */
+      top: 43px;
       width: calc(var(--side-width) - 32px);
       height: auto;
       aspect-ratio: 16 / 9;
@@ -99,6 +102,14 @@
     }
   }
 
+  /*
+   * 视频 iframe 不接鼠标：点完视频后焦点会跑进 iframe，
+   * 父窗口收不到 keydown，键盘快捷键就失效了
+   */
+  &-video ::ng-deep iframe {
+    pointer-events: none;
+  }
+
   /* 地图左上角：连接状态 + 设备状态横向平铺，不加边框 */
   &-status {
     grid-area: 1 / 1;
@@ -121,17 +132,17 @@
 
       .name {
         flex-shrink: 0;
-        color: #a9c7e8;
+        color: #ddf4ff;
       }
 
       .value {
         overflow: hidden;
         white-space: nowrap;
         text-overflow: ellipsis;
-        color: #71acff;
+        color: #ffffff;
 
         &.state {
-          color: #a9c7e8;
+          color: #ddf4ff;
 
           &.open {
             color: #43d39e;
@@ -150,6 +161,53 @@
     grid-area: 1 / 1;
     z-index: 3;
     pointer-events: none;
+  }
+
+  /* 主画面右上角：锁定（主画面是地图时才有） + 全屏 / 还原 */
+  &-actions {
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: end;
+    margin: 20px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    button {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #2d76ce;
+      background: rgba(4, 11, 31, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #ddf4ff;
+      cursor: pointer;
+
+      i {
+        font-size: 20px;
+      }
+
+      &:hover {
+        color: white;
+        background: rgba(45, 118, 206, 0.4);
+      }
+
+      &.active {
+        color: #43d39e;
+      }
+    }
+  }
+
+  /* 显示画中画按钮的自绘图标（MDI 2.0 里没有 picture-in-picture） */
+  &-pipshow-icon {
+    width: 20px;
+    height: 20px;
+    display: block;
   }
 
   /* 右边栏：上面画中画，下面是设置 */
@@ -173,13 +231,60 @@
     gap: @gap;
     padding-right: 2px;
 
-    /* 最下面的「按键设置」撑满剩余高度 */
+    /*
+     * 最下面的「按键设置」：有剩余高度时撑满；
+     * 内容多了不再压扁它，保持内容高度，由设置区滚动展示所有面板
+     */
     ias-system-module-costmap-control-setting {
       flex-grow: 1;
-      min-height: 0;
+      display: flex;
+      flex-direction: column;
     }
   }
 
+  /*
+   * 主画面全屏：右边栏收起，状态和控制盘留在主画面上；
+   * 画中画没锁定时不显示，锁定后浮在主画面右上角（全屏按钮下面）
+   */
+  &.fullscreen {
+    .system-module-costmap-control-manager-main {
+      width: 100%;
+    }
+
+    .system-module-costmap-control-manager-side {
+      display: none;
+    }
+
+    /* 未锁定：全屏时画中画媒体整体不显示（用 display，避免和切换时的 visibility 打架） */
+    .system-module-costmap-control-manager-media.pip {
+      display: none;
+    }
+
+    &.locked {
+      .system-module-costmap-control-manager-side {
+        display: flex;
+        position: absolute;
+        top: 70px;
+        right: 20px;
+        width: 320px;
+        height: auto;
+        min-height: 0;
+      }
+
+      /* 全屏时只要画中画，设置面板不显示 */
+      .system-module-costmap-control-manager-settings {
+        display: none;
+      }
+
+      /* 媒体盖到浮动画中画卡片体上：卡片内容左边距 = 右边栏 320 − 边框 2 − 内边距 30 */
+      .system-module-costmap-control-manager-media.pip {
+        display: block;
+        left: calc(100% - 323px);
+        top: 113px;
+        width: 288px;
+      }
+    }
+  }
 }
 
 /* 与全局 :where(.root-router) 配套：组件样式到位后再显示，避免切页时先出排版 */

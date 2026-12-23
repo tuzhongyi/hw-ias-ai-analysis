@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { InputProxyChannel } from '../../../../../../../common/data-core/models/arm/input-proxy-channel.model';
 import { MobileDevice } from '../../../../../../../common/data-core/models/arm/mobile-device/mobile-device.model';
 import { Ros2ControlFrame } from '../../../../../../../common/data-core/models/arm/ros2/control/ros2-control-frame.model';
 import { Ros2ControlTwist } from '../../../../../../../common/data-core/models/arm/ros2/control/ros2-control-twist.model';
@@ -35,9 +36,36 @@ export class SystemModuleCostmapControlBusiness {
   private locationtimer?: number;
   private deviceid?: string;
 
+  /**
+   * 设备 / 通道缓存：控制页开着的时候复用，切设备不用反复拉列表；
+   * 退出控制页（组件销毁）时统一清掉
+   */
+  private devicescache?: MobileDevice[];
+  private channelscache = new Map<string, InputProxyChannel[]>();
+
   /** 可控制的设备（页面再按代价地图绑定的 Id 过滤） */
-  devices(): Promise<MobileDevice[]> {
-    return this.service.mobile.device.all();
+  async devices(): Promise<MobileDevice[]> {
+    if (!this.devicescache) {
+      this.devicescache = await this.service.mobile.device.all();
+    }
+    return this.devicescache;
+  }
+
+  /** 设备的视频通道 */
+  async channels(deviceid: string): Promise<InputProxyChannel[]> {
+    let cached = this.channelscache.get(deviceid);
+    if (cached) {
+      return cached;
+    }
+    let channels = await this.service.mobile.device.channels(deviceid);
+    this.channelscache.set(deviceid, channels);
+    return channels;
+  }
+
+  /** 退出控制页：销毁设备 / 通道缓存 */
+  destroy() {
+    this.devicescache = undefined;
+    this.channelscache.clear();
   }
 
   /** 连上某个设备的控制通道，并用计时器持续查询状态和设备位置 */

@@ -10,7 +10,6 @@
             <th class="center">序号</th>
             <th>任务名称</th>
             <th>任务类型</th>
-            <th class="center">途径点</th>
             <th class="center">操作</th>
           </tr>
         </thead>
@@ -38,11 +37,15 @@
             <td [title]="typename(item)">
               <div>{{ typename(item) }}</div>
             </td>
-            <td class="center" [title]="item.Poses.length || 0">
-              <div>{{ item.Poses.length || 0 }}</div>
-            </td>
             <td class="center">
               <div class="operation">
+                <div
+                  class="button"
+                  title="执行"
+                  (click)="onexecute(item, $event)"
+                >
+                  <i class="howell-icon-play"></i>
+                </div>
                 <div
                   class="button"
                   title="查看执行结果"

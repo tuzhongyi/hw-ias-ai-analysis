@@ -11,15 +11,15 @@ import { TextSpaceBetweenDirective } from '../../../../../../../common/directive
   styleUrl: './system-module-costmap-control-speed.component.less',
 })
 export class SystemModuleCostmapControlSpeedComponent {
-  /** 线速度 m/s */
+  /** 线速度（米/秒） */
   @Input() linear = 0.5;
   @Output() linearChange = new EventEmitter<number>();
 
-  /** 横移速度 m/s */
+  /** 横移速度（米/秒） */
   @Input() strafe = 0.3;
   @Output() strafeChange = new EventEmitter<number>();
 
-  /** 角速度 rad/s */
+  /** 角速度（弧度/秒） */
   @Input() angular = 0.8;
   @Output() angularChange = new EventEmitter<number>();
 }

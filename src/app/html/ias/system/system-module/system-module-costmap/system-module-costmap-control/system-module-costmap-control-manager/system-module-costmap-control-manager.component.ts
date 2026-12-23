@@ -53,13 +53,19 @@ export class SystemModuleCostmapControlManagerComponent
   @Input() deviceid?: string;
   /** 可选的执行设备（代价地图绑定的设备） */
   @Input() devices: MobileDevice[] = [];
+  /**
+   * 测试模式：没连设备也可以操作按键，发送内容只打印到控制台、不发给 WebSocket
+   */
+  @Input() test = true;
   /** 切换设备：抛给外面重新连接 */
   @Output() deviceidChange = new EventEmitter<string>();
 
   constructor(public business: SystemModuleCostmapControlBusiness) {}
 
   /** 远程连接 + 设备状态 */
-  readonly connection = new SystemModuleCostmapControlConnectionController(this);
+  readonly connection = new SystemModuleCostmapControlConnectionController(
+    this,
+  );
   /** 设备位置 + 镜头跟随 */
   readonly position = new SystemModuleCostmapControlPositionController(this);
   /** 视频 / 地图在主画面和画中画之间摆放 */
@@ -80,6 +86,8 @@ export class SystemModuleCostmapControlManagerComponent
     swap: false,
     /** 单次发送：按一下发一次，松手不停；关掉就是按住连发 */
     singleshot: false,
+    /** 控制方式：false 按键、true 摇杆 */
+    joystick: false,
     /** 跟随设备：设备位置变化时镜头跟着走 */
     follow: false,
   };
@@ -93,20 +101,53 @@ export class SystemModuleCostmapControlManagerComponent
   }
 
   ngOnDestroy(): void {
+    this.video.destroy();
     this.business.disconnect();
+    this.business.destroy();
   }
 
   on = {
     move: (twist: Ros2ControlTwist) => {
+      if (this.test) {
+        // 测试模式：只打印，不发给服务器
+        console.log('[costmap][test] move', {
+          LinearX: twist.LinearX,
+          LinearY: twist.LinearY,
+          AngularZ: twist.AngularZ,
+        });
+        return;
+      }
       this.business.move(twist);
     },
     /** 设置里换设备：抛给外面，输入变了会重新连接 */
     device: (id: string) => {
       this.deviceidChange.emit(id);
     },
+    /** 设置里换视频通道：重新取流 */
+    channel: (id: number) => {
+      this.video.select(id);
+    },
     /** 视频和地图互换 */
     swap: () => {
       this.media.swap();
+    },
+    /**
+     * 点视频：只有视频在画中画里才切回主画面。
+     * 画中画卡片用了毛玻璃（backdrop-filter 会新建层叠上下文），
+     * 卡片里的透明点击层会被媒体压住，所以改成直接点媒体本身
+     */
+    videoswap: () => {
+      if (this.media.swapped) {
+        this.media.swap();
+      }
+    },
+    /** 全屏 / 还原主画面 */
+    full: () => {
+      this.media.togglefull();
+    },
+    /** 全屏时画中画是否显示 */
+    locked: (value: boolean) => {
+      this.media.lock(value);
     },
     /** 跟随模式开关 */
     follow: (enabled: boolean) => {

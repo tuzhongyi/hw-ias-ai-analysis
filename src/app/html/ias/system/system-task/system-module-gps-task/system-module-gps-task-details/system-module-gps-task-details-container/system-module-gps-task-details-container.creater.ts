@@ -6,11 +6,11 @@ import {
   GisPoint,
   GisPoints,
 } from '../../../../../../../common/data-core/models/arm/gis-point.model';
-import { ConfigRequestService } from '../../../../../../../common/data-core/requests/services/config/config.service';
+import { IASMapCityBusiness } from '../../../../../share/map/business/ias-map-city.business';
 
 @Injectable()
 export class SystemModuleGpsTaskDetailsCreater {
-  constructor(private config: ConfigRequestService) {}
+  constructor(private city: IASMapCityBusiness) {}
 
   task() {
     let model = new AnalysisGpsTask();
@@ -37,7 +37,8 @@ export class SystemModuleGpsTaskDetailsCreater {
   }
 
   private gis() {
-    return this.config.location.then((x) => {
+    // 默认点位取账号根区划的行政中心（GCJ02），取不到再退回原来的固定点
+    return this.city.center().then((x) => {
       let location = new GisPoints();
       let gis = new GisPoint();
       gis.Altitude = 0;

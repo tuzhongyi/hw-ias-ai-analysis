@@ -353,6 +353,12 @@ export class SystemModuleCostmapDetailsManagerComponent
       }
       this.model.Name = name;
 
+      // 至少绑定一个设备，否则远程控制 / 任务下发都没有可执行对象
+      if (!this.model.MobileDeviceIds?.length) {
+        this.toastr.warning('请至少选择一个设备');
+        return;
+      }
+
       let promise: Promise<Costmap2D>;
       if (this.creating) {
         if (!this.binary) {

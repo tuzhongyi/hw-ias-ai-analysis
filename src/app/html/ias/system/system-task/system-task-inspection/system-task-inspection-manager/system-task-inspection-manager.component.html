@@ -65,6 +65,23 @@
           添加
         </button>
       </div>
+
+      <div class="form-item control">
+        <button
+          class="button-clip-gradient"
+          [disabled]="!costmap.selected?.MobileDeviceIds?.length"
+          [title]="
+            !costmap.selected
+              ? '请先选择代价地图'
+              : !!costmap.selected.MobileDeviceIds?.length
+                ? '设备控制'
+                : '没有绑定设备'
+          "
+          (click)="control.open()"
+        >
+          控制
+        </button>
+      </div>
     </div>
   </div>
 
@@ -85,6 +102,7 @@
         [datas]="task.table.datas"
         [selected]="task.table.selected"
         (selectedChange)="task.table.on.select($event)"
+        (execute)="task.table.on.execute.confirm($event)"
         (execution)="task.execution.to.open($event)"
         (modify)="task.details.to.open($event)"
         (delete)="task.table.on.delete.confirm($event)"
@@ -107,9 +125,24 @@
     *ngIf="window.confirm.show"
     [model]="window.confirm"
     [content]="window.confirm.content"
-    (ok)="task.table.on.delete.ok()"
-    (cancel)="task.table.on.delete.cancel()"
+    (ok)="confirm.ok()"
+    (cancel)="confirm.cancel()"
   ></confirm-window>
+
+  <ias-window
+    *ngIf="window.control.show"
+    [Model]="window.control"
+    [style]="window.control.style"
+    [title]="window.control.title"
+    (close)="control.close()"
+  >
+    <ias-system-module-costmap-control-manager
+      [data]="window.control.data"
+      [deviceid]="control.deviceid"
+      [devices]="control.devices"
+      (deviceidChange)="control.select($event)"
+    ></ias-system-module-costmap-control-manager>
+  </ias-window>
 
   <ias-window
     *ngIf="window.details.show"

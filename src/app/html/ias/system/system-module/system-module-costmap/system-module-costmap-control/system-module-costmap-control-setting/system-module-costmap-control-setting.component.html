@@ -1,45 +1,78 @@
-<div class="system-module-costmap-control-setting panel">
+<div class="system-module-costmap-control-setting panel panel-flex">
   <div class="panel-head">
     <div class="panel-title">按键设置</div>
   </div>
   <div class="panel-body">
     <div class="forms">
       <div class="form-item">
-        <div class="form-item-text" text-space-between>快捷键</div>
+        <div class="form-item-text" text-space-between>控制方式</div>
         <div class="form-item-value">
-          <label>
-            <input
-              type="checkbox"
-              [ngModel]="swap"
-              (ngModelChange)="swapChange.emit($event)"
-            />
-            <span>左右互换</span>
-          </label>
+          <div class="switch">
+            <div
+              class="switch-item left"
+              [class.selected]="!joystick"
+              (click)="on.control(false)"
+              title="方向按钮"
+            >
+              按键
+            </div>
+            <div
+              class="switch-item right"
+              [class.selected]="joystick"
+              (click)="on.control(true)"
+              title="按住拖动"
+            >
+              摇杆
+            </div>
+          </div>
         </div>
       </div>
-      <div class="form-item wrap">
+
+      <div class="form-item">
         <div class="form-item-text" text-space-between>发送方式</div>
         <div class="form-item-value">
-          <label title="点动：按住时持续发送，松开即停">
-            <input
-              type="radio"
-              name="control-sendmode"
-              [value]="false"
-              [ngModel]="singleshot"
-              (ngModelChange)="singleshotChange.emit($event)"
-            />
-            <span>点动模式</span>
-          </label>
-          <label title="自锁：按一下持续执行，按「回正」才停">
-            <input
-              type="radio"
-              name="control-sendmode"
-              [value]="true"
-              [ngModel]="singleshot"
-              (ngModelChange)="singleshotChange.emit($event)"
-            />
-            <span>自锁模式</span>
-          </label>
+          <div class="switch">
+            <div
+              class="switch-item left"
+              [class.selected]="!singleshot"
+              (click)="on.send(false)"
+              title="按住时持续发送，松开即停"
+            >
+              点动
+            </div>
+            <div
+              class="switch-item right"
+              [class.selected]="singleshot"
+              (click)="on.send(true)"
+              title="按一下持续执行，按「回正」才停"
+            >
+              自锁
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-item">
+        <div class="form-item-text" text-space-between>左右互换</div>
+        <div class="form-item-value">
+          <div class="switch">
+            <div
+              class="switch-item left"
+              [class.selected]="!swap"
+              (click)="on.swap(false)"
+              title="WASD 平移、方向键转向"
+            >
+              关闭
+            </div>
+            <div
+              class="switch-item right"
+              [class.selected]="swap"
+              (click)="on.swap(true)"
+              title="方向键平移、WASD 转向"
+            >
+              打开
+            </div>
+          </div>
         </div>
       </div>
     </div>

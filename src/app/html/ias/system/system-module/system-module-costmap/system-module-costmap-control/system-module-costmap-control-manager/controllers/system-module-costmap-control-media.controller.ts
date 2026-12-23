@@ -7,6 +7,10 @@ import { SystemModuleCostmapControlManagerComponent } from '../system-module-cos
 export class SystemModuleCostmapControlMediaController {
   /** 视频和地图是否互换：false 时背景视频、画中画地图 */
   swapped = false;
+  /** 主画面全屏：收起右边栏，只保留主画面 + 状态 + 按键 */
+  full = false;
+  /** 全屏时画中画是否显示（画中画卡片上的锁定按钮） */
+  locked = false;
   /**
    * 刚切换完的几帧：两块画面先藏起来再显示。
    * 视频 / 地图是合成层，位置和尺寸切换后可能晚一帧才更新，
@@ -23,6 +27,16 @@ export class SystemModuleCostmapControlMediaController {
   private pressedat?: { x: number; y: number };
 
   constructor(private that: SystemModuleCostmapControlManagerComponent) {}
+
+  /** 全屏 / 还原主画面 */
+  togglefull() {
+    this.full = !this.full;
+  }
+
+  /** 锁定 / 解锁画中画（全屏时是否显示） */
+  lock(value: boolean) {
+    this.locked = value;
+  }
 
   /** 视频 / 地图互换；切完把镜头移到设备位置 */
   swap() {

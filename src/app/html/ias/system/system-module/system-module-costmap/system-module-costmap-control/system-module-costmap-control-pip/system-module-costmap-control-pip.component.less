@@ -5,11 +5,15 @@
 
 .system-module-costmap-control-pip {
   /*
-   * 卡片头固定 26px：控制页 .media.pip 的位置按
-   * 「panel 边框 1 + 内边距 15 + 卡片头 26 + 下间距 15」推算，改这里要同步那边
+   * 卡片头不固定高度：标题 18px、line-height 1，卡片头就是 18px；
+   * 控制页 .media.pip 的 top 按「panel 边框 1 + 内边距 15 + 卡片头 18 + panel-flex 间距 10」推算，
+   * 改这里的字号 / 行高要同步那边
    */
-  .panel-head {
-    height: 26px;
+  /* 浮在主画面全屏的画面上：颜色和控制按钮一致，同样用毛玻璃效果 */
+  &.glass {
+    background: rgba(4, 11, 31, 0.55);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
   }
 
   .panel-title {
@@ -25,6 +29,7 @@
   }
 
   &-swap,
+  &-lock,
   &-follow {
     padding: 0;
     border: none;
@@ -34,9 +39,12 @@
     justify-content: center;
     color: #ddf4ff;
     cursor: pointer;
+    /* 和标题行高一致，卡片头高度才是 18px（控制页画中画定位依赖它） */
+    line-height: 1;
 
     i {
       font-size: 18px;
+      line-height: 1;
     }
 
     &:hover {
@@ -44,8 +52,9 @@
     }
   }
 
-  /* 跟随开着时高亮 */
-  &-follow.active {
+  /* 跟随 / 锁定开着时高亮 */
+  &-follow.active,
+  &-lock.active {
     color: #43d39e;
   }
 
@@ -55,18 +64,9 @@
     grid-template-columns: 100%;
   }
 
-  &-space,
-  &-click {
-    grid-area: 1 / 1;
-  }
-
   &-space {
+    grid-area: 1 / 1;
     width: 100%;
     aspect-ratio: 16 / 9;
-  }
-
-  &-click {
-    z-index: 5;
-    cursor: pointer;
   }
 }

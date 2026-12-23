@@ -209,6 +209,35 @@ export class AMapHelper {
   }
 
   /**
+   * 区划的行政中心坐标（GCJ02）：和 city() 同一套认领规则，但不操作地图，
+   * 给需要默认点位的场景（如 GPS 任务新建）用
+   * - 省 / 市 / 县 / 街道：按名称查高德行政区划，用本系统区划 Id 前缀认领
+   * - 网格：借上一级区划走同一套
+   * - 县 / 街道 / 网格对不上时退回账号下设备位置
+   */
+  async center(
+    division: Division,
+    locator?: AMapCityLocator,
+  ): Promise<[number, number] | undefined> {
+    switch (division.DivisionType) {
+      case ArmDivisionType.County:
+        return (await this.locate(division)) ?? (await this.position(locator));
+      case ArmDivisionType.GridCell: {
+        let parent = await locator?.parent?.();
+        if (parent) {
+          let center = await this.locate(parent);
+          if (center) return center;
+        }
+        return this.position(locator);
+      }
+      case ArmDivisionType.Province:
+      case ArmDivisionType.City:
+      default:
+        return this.locate(division);
+    }
+  }
+
+  /**
    * 县 / 街道：按名称查高德行政区划，再用本系统区划 Id 认领。
    *
    * 「友谊路街道」全国有 4 个（天津 / 河北 / 上海 / 乌鲁木齐），光有名称
@@ -268,6 +297,17 @@ export class AMapHelper {
     return [longitude, latitude];
   }
 
+  /** 设备位置（经过合法性校验），没有就返回 undefined */
+  private async position(
+    locator?: AMapCityLocator,
+  ): Promise<[number, number] | undefined> {
+    let value = await locator?.position?.();
+    if (!value || !isFinite(value[0]) || !isFinite(value[1])) {
+      return undefined;
+    }
+    return value;
+  }
+
   /**
    * 最后的兜底：用账号下设备的位置。
    * 没有设备或设备没定位就保持原视野，不会把地图缩到一个错的地方
@@ -277,8 +317,8 @@ export class AMapHelper {
     locator?: AMapCityLocator,
     complete?: () => void,
   ) {
-    let value = await locator?.position?.();
-    if (!value || !isFinite(value[0]) || !isFinite(value[1])) {
+    let value = await this.position(locator);
+    if (!value) {
       console.warn('[map] 区划定位失败：账号下没有带定位的设备');
       return;
     }

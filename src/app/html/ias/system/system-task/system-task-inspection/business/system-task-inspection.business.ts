@@ -46,6 +46,11 @@ export class SystemTaskInspectionBusiness {
     return this.service.inspection.task.delete(id);
   }
 
+  /** 执行 */
+  execute(id: string): Promise<InspectionTask> {
+    return this.service.inspection.task.execute(id);
+  }
+
   /** 某张代价地图下的任务，可按类型 / 名称筛选 */
   tasks(args: SystemTaskInspectionArgs): Promise<InspectionTask[]> {
     if (!args.costmapId) {

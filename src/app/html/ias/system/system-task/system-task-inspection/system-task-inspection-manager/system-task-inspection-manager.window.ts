@@ -1,17 +1,36 @@
 import { WindowViewModel } from '../../../../../../common/components/window-control/window.model';
+import { Costmap2D } from '../../../../../../common/data-core/models/arm/ros2/costmap-2d.model';
 import { InspectionTask } from '../../../../../../common/data-core/models/arm/ros2/inspection-task.model';
 import { SizeTool } from '../../../../../../common/tools/size-tool/size.tool';
 import { SystemTaskInspectionExecutionPoseInfoPicture } from '../system-task-inspection-execution/system-task-inspection-execution-pose-info/system-task-inspection-execution-pose-info.component';
 
 export class SystemTaskInspectionManagerWindow {
   confirm = new ConfirmWindow();
+  control = new ControlWindow();
   details = new DetailsWindow();
   picture = new PictureWindow();
 }
 
+/** 远程控制窗：和代价地图管理页用的是同一个控制组件 */
+class ControlWindow extends WindowViewModel {
+  get title() {
+    return `设备控制${this.data?.Name ? ` - ${this.data.Name}` : ''}`;
+  }
+  style = {
+    ...SizeTool.window.max,
+  };
+  /** 要控制的代价地图 */
+  data?: Costmap2D;
+}
+
 class ConfirmWindow extends WindowViewModel {
+  /** delete：删除任务；execute：执行任务 */
+  action: 'delete' | 'execute' = 'delete';
   get content() {
-    return `是否删除巡查任务 ${this.data?.Name ?? ''} ？`;
+    let name = this.data?.Name ?? '';
+    return this.action === 'execute'
+      ? `是否执行巡查任务 ${name} ？`
+      : `是否删除巡查任务 ${name} ？`;
   }
   data?: InspectionTask;
 }

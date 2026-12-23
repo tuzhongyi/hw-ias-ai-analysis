@@ -4,6 +4,7 @@ import { Division } from '../../../../../common/data-core/models/arm/division/di
 import { ArmDivisionRequestService } from '../../../../../common/data-core/requests/services/division/division.service';
 import { ArmSystemRequestService } from '../../../../../common/data-core/requests/services/system/system.service';
 import { AMapCityLocator } from '../../../../../common/helper/map/amap.helper';
+import { MapHelper } from '../../../../../common/helper/map/map.helper';
 
 /** 地图兜底的落点 */
 export interface IASMapCityFallback {
@@ -48,6 +49,20 @@ export class IASMapCityBusiness {
         };
       default:
         return { division, locator: {} };
+    }
+  }
+
+  /**
+   * 账号根区划的行政中心坐标（GCJ02）。
+   * 地图兜底（city）不用坐标、直接按名称定位，这里给 GPS 任务等需要默认点位的场景用
+   */
+  async center(): Promise<[number, number] | undefined> {
+    try {
+      let { division, locator } = await this.fallback();
+      return await MapHelper.amap.center(division, locator);
+    } catch (e) {
+      console.warn('[map] 行政中心定位失败', e);
+      return undefined;
     }
   }
 
