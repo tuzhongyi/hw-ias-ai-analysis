@@ -22,6 +22,8 @@ export class SystemStatisticRoadObjectMapStateItemComponent implements OnChanges
   @Input() data = new SystemStatisticRoadObjectMapStateItem();
 
   @Input() selected = false;
+  /** 其它项被选中时置灰（只压内容透明度，不在祖先上设 opacity，避免 backdrop-filter 失效） */
+  @Input() dimmed = false;
 
   constructor() {}
 

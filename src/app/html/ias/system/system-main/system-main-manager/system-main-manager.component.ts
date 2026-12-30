@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { GpsTaskSampleRecord } from '../../../../../common/data-core/models/arm/analysis/llm/gps-task-sample-record.model';
 import { MobileEventRecord } from '../../../../../common/data-core/models/arm/event/mobile-event-record.model';
+import { MobileDevice } from '../../../../../common/data-core/models/arm/mobile-device/mobile-device.model';
 import { RoadObject } from '../../../../../common/data-core/models/arm/geographic/road-object.model';
 import { ShopRegistration } from '../../../../../common/data-core/models/arm/geographic/shop-registration.model';
 import { EnumNameValue } from '../../../../../common/data-core/models/capabilities/enum-name-value.model';
@@ -210,6 +211,14 @@ export class SystemMainManagerComponent implements OnInit, OnDestroy {
         return status === 0 ? x.OnlineStatus === 0 : x.OnlineStatus !== 0;
       });
       this.map.device.focus.emit(datas);
+    },
+    /** 设备状态列表点某台设备：地图定位到它并选中标记 */
+    locate: (device: MobileDevice) => {
+      if (!device.Location) {
+        this.toastr.warning('位置为空，无法定位');
+        return;
+      }
+      this.map.device.locate.emit(device);
     },
   };
 

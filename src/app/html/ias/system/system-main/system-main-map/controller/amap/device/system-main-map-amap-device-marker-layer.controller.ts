@@ -1,7 +1,6 @@
 import { Subscription } from 'rxjs';
 import { MobileDevice } from '../../../../../../../../common/data-core/models/arm/mobile-device/mobile-device.model';
 import { PathTool } from '../../../../../../../../common/tools/path-tool/path.tool';
-import { SizeTool } from '../../../../../../../../common/tools/size-tool/size.tool';
 import { IASMapAMapInfoController } from '../../../../../../share/map/controller/amap/info/ias-map-amap-info.controller';
 import { IIASMapAMapInfo } from '../../../../../../share/map/controller/amap/info/ias-map-amap-info.model';
 import { IASMapAMapMarkerEvent } from '../../../../../../share/map/controller/amap/marker/ias-map-amap-marker.model';
@@ -9,6 +8,9 @@ import { SystemMainMapAMapDeviceMarkerController } from './system-main-map-amap-
 
 export class SystemMainMapAMapDeviceMarkerLayerController {
   event = new IASMapAMapMarkerEvent<MobileDevice>();
+
+  /** 悬停名称窗相对设备点的偏移：设备图标是中心锚点、半径 15px，贴近图标上方即可 */
+  private static readonly INFO_OFFSET: [number, number] = [0, -30];
 
   constructor(
     private map: AMap.Map,
@@ -45,7 +47,11 @@ export class SystemMainMapAMapDeviceMarkerLayerController {
           data.Location.GCJ02.Latitude,
         ];
       }
-      this.info.add(info, undefined, [0, -SizeTool.map.shop.height]);
+      this.info.add(
+        info,
+        undefined,
+        SystemMainMapAMapDeviceMarkerLayerController.INFO_OFFSET,
+      );
       this.event.mouseover.emit(data);
     });
     subscription.add(sub1);
@@ -115,7 +121,11 @@ export class SystemMainMapAMapDeviceMarkerLayerController {
         data.Location.GCJ02.Latitude,
       ];
     }
-    this.info.add(info, undefined, [0, -50]);
+    this.info.add(
+      info,
+      undefined,
+      SystemMainMapAMapDeviceMarkerLayerController.INFO_OFFSET,
+    );
     let point = this.points.find((x) => x.data.Id === data.Id);
     if (point) {
       point.hover();

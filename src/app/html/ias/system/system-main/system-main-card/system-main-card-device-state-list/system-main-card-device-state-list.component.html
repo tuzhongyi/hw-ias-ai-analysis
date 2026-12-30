@@ -1,0 +1,33 @@
+<div class="system-main-card-device-state-list root-router">
+  <div class="system-main-card-device-state-list-body table-split">
+    <div class="table-split-body">
+      <table border="0" cellpadding="0" cellspacing="0">
+        <colgroup>
+          <col [ngStyle]="{ width: width }" *ngFor="let width of widths" />
+        </colgroup>
+        <tbody>
+          <tr
+            *ngFor="let item of datas; let index = index"
+            [ngClass]="{ selected: selected?.Id === item.Id }"
+            (click)="on.select(item)"
+          >
+            <td class="center">
+              <div>{{ index + 1 }}</div>
+            </td>
+            <td [title]="item.Name">
+              <div>{{ item.Name }}</div>
+            </td>
+            <td class="center">
+              <div
+                [class.online]="item.OnlineStatus === 0"
+                [class.offline]="item.OnlineStatus !== 0"
+              >
+                {{ item.OnlineStatus === 0 ? '在线' : '离线' }}
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -12,6 +12,8 @@ export class SystemModuleMobileDeviceRouteAMapMarkerController {
   private marker?: Marker;
 
   load(data: MobileDevice) {
+    // 先移除上一次加载的设备标记，避免重复叠加两个设备点
+    this.clear();
     this.marker = new Marker(data, this.path);
     this.map.add(this.marker.marker);
 
@@ -26,6 +28,7 @@ export class SystemModuleMobileDeviceRouteAMapMarkerController {
   clear() {
     if (this.marker) {
       this.map.remove(this.marker.marker);
+      this.marker = undefined;
     }
   }
 

@@ -184,7 +184,7 @@ export class SystemMainManagerPanelNavigation {
           break;
         case SyatemMainMapNavigation.roadobject:
           this.map.display.shop = false;
-          this.map.display.device = false;
+          this.map.display.device = true;
           this.map.display.realtime = false;
           this.map.display.timeout = false;
           this.map.display.sample = false;

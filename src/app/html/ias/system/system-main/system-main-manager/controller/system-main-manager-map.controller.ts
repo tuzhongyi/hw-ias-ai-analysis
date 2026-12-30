@@ -20,6 +20,8 @@ export class SystemMainManagerMapController {
   device = {
     /** 把一批设备标记框进视野（卡片上的在线 / 离线） */
     focus: new EventEmitter<MobileDevice[]>(),
+    /** 定位到单台设备（设备状态列表点击） */
+    locate: new EventEmitter<MobileDevice>(),
   };
   heatmap = {
     textable: true,

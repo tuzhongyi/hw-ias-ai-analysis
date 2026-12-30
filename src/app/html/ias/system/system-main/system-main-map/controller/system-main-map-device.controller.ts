@@ -92,6 +92,8 @@ export class SystemMainMapDeviceController {
     from();
     let marker = await this.amap.device.marker.get();
     marker.select(data);
+    // 和鼠标悬停在设备标记上一样，把设备名称信息窗显示出来
+    marker.mouseover(data);
   }
   async over(data: MobileDevice) {
     let marker = await this.amap.device.marker.get();

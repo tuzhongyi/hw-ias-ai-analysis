@@ -61,9 +61,11 @@ export class SystemEventTableBusiness {
       '',
     );
     if (data.Resources) {
-      data.Resources = data.Resources.sort((a, b) => {
-        return LocaleCompare.compare(b.PositionNo, a.PositionNo);
-      });
+      data.Resources = data.Resources.filter((x) => x.ResourceType == 1).sort(
+        (a, b) => {
+          return LocaleCompare.compare(b.PositionNo, a.PositionNo);
+        },
+      );
     }
     data.ResourceName =
       source.Resources?.map((x) => x.ResourceName).join('\n') ?? '';

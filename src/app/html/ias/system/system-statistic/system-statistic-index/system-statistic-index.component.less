@@ -20,10 +20,17 @@
       flex-wrap: wrap;
       gap: 20px;
 
+      // 与 system-module-index 一致：每行 5 列
+      & > * {
+        flex: 0 0 auto;
+        width: calc((100% - 20px * 4) / 5);
+        aspect-ratio: 605/277;
+      }
+
       &-item {
         cursor: pointer;
-        width: calc((100% - 20px * 2) / 3);
-        aspect-ratio: 605/277;
+        // 作为容器，供内部按磁贴尺寸缩放字号；同时锁死尺寸，避免内容反过来撑大磁贴
+        container-type: size;
         background-image: url("../../../../../../assets/image/system/module/system-module-background.png");
         background-size: 100% 100%;
         display: flex;
@@ -72,10 +79,11 @@
         }
 
         &-name {
-          font-size: 36px;
-          max-width: 50%;
+          // 字号随磁贴宽度缩放：按一行放下 8 个字留量（8 × 7.4cqw < 62%），
+          // 保证「道路部件巡检 / 日统计」这类至少 6 字的标题不会被拆开
+          font-size: 7.4cqw;
+          max-width: 62%;
           min-width: calc(100% * 0.3);
-          // min-width: 200px;
           display: flex;
           align-items: center;
           justify-content: center;

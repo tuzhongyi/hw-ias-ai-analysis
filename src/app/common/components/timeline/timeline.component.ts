@@ -146,10 +146,47 @@ export class TimelineComponent implements OnChanges {
     },
     down: (e: MouseEvent) => {
       this.mouse.enter = true;
+      this.hover = undefined;
       let input = e.currentTarget as HTMLInputElement;
       this.mouse.left = this.position(input.clientWidth);
     },
+    move: (e: MouseEvent) => {
+      // 拖动中数值由滑块自己决定，不按鼠标位置显示悬停时间
+      if (this.mouse.enter) return;
+      if (!this.begin) return;
+      let input = e.currentTarget as HTMLInputElement;
+      this.hover = {
+        left: e.offsetX,
+        time: this.time(e.offsetX, input.clientWidth),
+      };
+    },
+    leave: () => {
+      this.hover = undefined;
+    },
   };
+
+  hover?: { left: number; time: Date };
+
+  get displayTime(): Date {
+    return this.hover?.time ?? this.current;
+  }
+
+  get displayLeft(): number {
+    return this.hover?.left ?? this.mouse.left;
+  }
+
+  /** 鼠标位置 → 对应时间（滑块两端各占 8px，轨道可用宽度要扣掉两端） */
+  private time(left: number, width: number): Date {
+    let total = this.max - this.min;
+    if (total <= 0) {
+      return new Date(this.min);
+    }
+    let thumb = 8;
+    let usable = Math.max(1, width - thumb * 2);
+    let ratio = (left - thumb) / usable;
+    ratio = Math.max(0, Math.min(1, ratio));
+    return new Date(this.min + ratio * total);
+  }
 
   private position(width: number): number {
     let total = this.max - this.min;

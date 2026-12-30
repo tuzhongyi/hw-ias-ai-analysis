@@ -1,12 +1,51 @@
 .system-main-card-head {
   width: 100%;
   height: 100%;
-  background-image: url(../../../../../../../assets/image/main/card/system-main-card-head-background.png);
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
+
+  /*
+   * 方案 2：把 400×43 的背景图竖切成两片，用同一张图分别铺在左右：
+   * - 左片：原图 0~170px（左侧亮色底板，不含斜线）
+   * - 右片：原图 170~400px（含斜切口和右端红色点缀）
+   * 左片拉伸到 55%、右片占 45%，斜切口整体右移约 11%，右端装饰按比例保留。
+   * 切点在原图 170px 处，两片拼在一起像素连续，接缝不可见
+   */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    height: 100%;
+    background-image: url(../../../../../../../assets/image/main/card/system-main-card-head-background.png);
+    background-repeat: no-repeat;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  // 左片：原图 0~170px → 显示在 0~55%（背景宽度按 170/400 反算：400/170 ≈ 235.294%）
+  &::before {
+    left: 0;
+    width: 55%;
+    background-size: 235.294% 100%;
+    background-position: left top;
+  }
+
+  // 右片：原图 170~400px → 显示在 55%~100%（背景宽度按 230/400 反算：400/230 ≈ 173.913%）
+  &::after {
+    right: 0;
+    width: 45%;
+    background-size: 173.913% 100%;
+    background-position: right top;
+  }
+
+  &-content,
+  &-operation {
+    position: relative;
+    z-index: 1;
+  }
 
 
 

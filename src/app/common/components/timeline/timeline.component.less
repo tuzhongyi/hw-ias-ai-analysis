@@ -36,11 +36,12 @@
 
   &-current {
     position: absolute;
-    top: -100%;
+    /* 以进度条顶边为基准向上摆：跨天时是两行，用 bottom 定位不会遮住滑块 */
+    bottom: calc(100% + 2px);
     border: 1px solid #2d76ce;
     background-color: #060f2b;
     padding: 5px 10px;
-    transform: translate(-50%, -10%);
+    transform: translateX(-50%);
     white-space: nowrap;
     text-align: center;
   }

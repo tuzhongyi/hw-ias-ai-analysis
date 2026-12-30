@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { GpsTaskSampleRecord } from '../../../../../common/data-core/models/arm/analysis/llm/gps-task-sample-record.model';
 import { MobileEventRecord } from '../../../../../common/data-core/models/arm/event/mobile-event-record.model';
 import { MobileDevice } from '../../../../../common/data-core/models/arm/mobile-device/mobile-device.model';
@@ -55,5 +55,7 @@ export class SystemMainManagerCardComponent {
   @Input() shops: MobileEventRecord[] = [];
   @Input() realtimes: MobileEventRecord[] = [];
   @Input() samples: GpsTaskSampleRecord[] = [];
+  /** 设备状态列表点某台设备：交给主页面地图定位 */
+  @Output() deviceposition = new EventEmitter<MobileDevice>();
   Navigation = SyatemMainMapNavigation;
 }

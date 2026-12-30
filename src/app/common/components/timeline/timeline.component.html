@@ -21,6 +21,9 @@
       (input)="on.change()"
       (mousedown)="mouse.down($event)"
       (mouseup)="mouse.up($event)"
+      (mouseenter)="mouse.move($event)"
+      (mousemove)="mouse.move($event)"
+      (mouseleave)="mouse.leave()"
     />
     <div
       class="timeline-divider"
@@ -29,13 +32,13 @@
     ></div>
     <div
       class="timeline-current"
-      *ngIf="mouse.enter || control.playing"
+      *ngIf="mouse.enter || hover || control.playing"
       [ngStyle]="{
-        left: mouse.left + 'px'
+        left: displayLeft + 'px'
       }"
     >
-      <div *ngIf="crossday">{{ current | date : "yyyy-MM-dd" }}</div>
-      <div>{{ current | date : "HH:mm:ss" }}</div>
+      <div *ngIf="crossday">{{ displayTime | date : "yyyy-MM-dd" }}</div>
+      <div>{{ displayTime | date : "HH:mm:ss" }}</div>
     </div>
   </div>
   <div class="timeline-time">

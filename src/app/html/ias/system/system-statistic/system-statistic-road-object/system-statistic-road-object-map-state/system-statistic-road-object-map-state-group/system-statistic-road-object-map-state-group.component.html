@@ -4,10 +4,8 @@
       *ngFor="let item of objecttype.datas"
       [data]="item"
       [selected]="item.type === objecttype.selected?.type"
+      [dimmed]="!!objecttype.selected && objecttype.selected.type != item.type"
       (click)="objecttype.on(item)"
-      [style.opacity]="
-        objecttype.selected && objecttype.selected.type != item.type ? 0.6 : 1
-      "
     ></ias-system-statistic-road-object-map-state-item>
   </div>
   <div class="system-statistic-road-object-map-state-group-container">
@@ -15,10 +13,8 @@
       *ngFor="let item of eventtype.datas"
       [data]="item"
       [selected]="item.type === eventtype.selected?.type"
+      [dimmed]="!!eventtype.selected && eventtype.selected.type != item.type"
       (click)="eventtype.on(item)"
-      [style.opacity]="
-        eventtype.selected && eventtype.selected.type != item.type ? 0.6 : 1
-      "
     ></ias-system-statistic-road-object-map-state-item>
   </div>
 </div>

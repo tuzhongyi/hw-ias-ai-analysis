@@ -1,3 +1,4 @@
+import { MobileDevice } from '../../../../../../../common/data-core/models/arm/mobile-device/mobile-device.model';
 import { SystemMainManagerComponent } from '../../system-main-manager.component';
 
 export class SystemMainManagerCardDeviceState {
@@ -10,6 +11,11 @@ export class SystemMainManagerCardDeviceState {
     trigger: (value?: number) => {
       if (value == undefined) return;
       this.that.device.focus(value);
+    },
+    /** 设备列表点某台设备：地图定位到该设备 */
+    position: (device?: MobileDevice) => {
+      if (!device) return;
+      this.that.device.locate(device);
     },
   };
 }

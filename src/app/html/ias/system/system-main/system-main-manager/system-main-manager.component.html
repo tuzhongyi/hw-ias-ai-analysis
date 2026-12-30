@@ -5,6 +5,7 @@
     [select]="map.select"
     [moveto]="map.moveto"
     [devicefocus]="map.device.focus"
+    [devicelocate]="map.device.locate"
     (shopclick)="map.on.shop.select($event)"
     (shopdblclick)="map.on.shop.details($event)"
     (sampledblclick)="map.on.sample($event)"
@@ -102,6 +103,7 @@
     [shops]="shop.data.record"
     [realtimes]="realtime.datas"
     [samples]="gps.task.datas"
+    (deviceposition)="card.device.state.on.position($event)"
   ></ias-system-main-manager-card>
   <div class="system-main-manager-panel-list" *ngIf="panel.list.show">
     <ias-system-main-panel-shop-registration-table-manager

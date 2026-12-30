@@ -177,15 +177,19 @@ export class SystemMainCardEventRealtimeStatisticComponent
     Type: DurationUnit,
     change: () => {
       let today = new Date();
+      let title = '实时事件统计';
       switch (this.unit.value) {
         case DurationUnit.month:
           this.duration = DateTimeTool.last.month(today);
+          this.title = `本月${title}`;
           break;
         case DurationUnit.week:
           this.duration = DateTimeTool.last.week(today);
+          this.title = `本周${title}`;
           break;
         case DurationUnit.day:
           this.duration = DateTimeTool.all.day(today);
+          this.title = `今日${title}`;
           break;
 
         default:
